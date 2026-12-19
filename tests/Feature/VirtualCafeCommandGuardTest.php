@@ -48,4 +48,26 @@ class VirtualCafeCommandGuardTest extends TestCase
         $this->assertSame('virtual-cafe/test-only-qr.png', $db->qrPath());
         $this->assertStringNotContainsString('website/', $db->qrPath());
     }
+
+    public function test_refuses_production_environment(): void
+    {
+        $this->app['env'] = 'production';
+
+        $db = new VirtualCafeDatabase;
+
+        try {
+            $db->assertSafeEnvironment();
+            $this->fail('Expected refusal');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('local/testing only', $e->getMessage());
+        }
+    }
+
+    public function test_artisan_refuses_protected_database_option(): void
+    {
+        $this->artisan('coffee:virtual-cafe', ['action' => 'setup', '--database' => 'coffee'])
+            ->assertFailed();
+        $this->artisan('coffee:virtual-cafe', ['action' => 'cleanup', '--database' => 'mysql'])
+            ->assertFailed();
+    }
 }

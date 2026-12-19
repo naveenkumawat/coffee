@@ -1,12 +1,13 @@
 # VIRTUAL CAFÉ VALIDATION REPORT
 
 **Date:** 2026-12-19  
+**Tested commit:** `cd60efe456cb46c0a5169dace53e85380bc5a9e6` (simulate ×2)  
+**Publication evidence:** this report on `validate/virtual-cafe`  
 **Baseline:** Phase-1 merge `ea1fbde`  
-**Branch:** `validate/virtual-cafe` (local commit only; not pushed, merged, or deployed)  
-**Payments:** **SIMULATED** cash + `manual_upi`. VPA `virtualcafe.test@upi.invalid`. TEST ONLY QR on **local** disk `virtual-cafe/test-only-qr.png` (not public website media).  
+**Payments:** **SIMULATED** cash + `manual_upi`. VPA `virtualcafe.test@upi.invalid` (non-routable). TEST ONLY QR on **local** disk `virtual-cafe/test-only-qr.png` only.  
 **Scope freeze:** F-007–F-010 owner blockers unchanged. F-011 / F-018 **N/A**.
 
-Two consecutive `php artisan coffee:virtual-cafe simulate` runs from independent fresh setup: **32/32 PASS** each.
+Two consecutive `php artisan coffee:virtual-cafe simulate` runs from independent fresh setup: **32/32 PASS** each (196 assertions / run).
 
 ---
 
@@ -52,46 +53,92 @@ No payment gateway, refund module, or marketplace code was added.
 
 ---
 
-## 3. Scenario statistics (latest run `2026-12-19T14:28:35+00:00`)
+## 3. Scenario statistics (evidence `2026-12-19T14:28:35+00:00`, commit `cd60efe`)
 
-**32 scenarios · 32 PASS · 0 FAIL · 196 assertions · ~9.4s**  
-Repeat run identical: **32 PASS / 0 FAIL**.
+**32 scenarios · 32 PASS · 0 FAIL · 196 assertions · ~9.4s** (repeat run identical).
 
-Full cycles executed: takeaway cash, takeaway UPI, delivery UPI, delivery cash **rejected**, dine-in cash, dine-in UPI, add-ons, WELCOME20, DEMODEL50, loyalty, referral, pending UPI, reject/retry UTR, checkout token idempotency, duplicate UTR, cancel pending, admin reject, **accept blocked on 0.001 stock**, history, reorder, unpaid/paid invoice, rating, notifications, channel deny, RBAC, Razorpay **N/A** 422, scheduler, operator cash, staff panels.
+Captured simulation orders: **30** (`CC-191226-9003`–`CC-191226-9032`). No customer emails, phones, or UTRs recorded here.
 
-Captured simulation orders: **30** distinct (`CC-191226-9003`–`CC-191226-9032` on the second reset numbering in evidence). Terminal mix includes `payment_confirmed`, intentional `pending_payment` (unpaid UPI), `cancelled`, and dining rounds.
+### 3.1 Counts by type / payment / terminal status
 
----
+| Dimension | Counts |
+| --- | --- |
+| Fulfilment | takeaway **24**, delivery **2**, dine_in **4** |
+| Payment method | cash **16**, manual UPI **14** |
+| Payment status | confirmed **19**, pending **11** (intentional unpaid / rejected-path leftovers) |
+| Terminal order status | payment_confirmed **15**, pending_payment **6**, ready_for_pickup **6**, completed **1**, cancelled **1**, rejected **1** |
 
-## 4. Reconciliation (independent evidence vs DB)
-
-| Check | Expected | Actual |
-| --- | --- | --- |
-| Payable math (subtotal − discounts + tax unless inclusive + delivery) | match `total_amount` | **[] failures** |
-| Independent sum vs `SUM(total_amount)` for captured ids | 0 difference | **0.00** (`25.22` = `25.22`) |
-| Confirmed without timestamp | 0 | **0** |
-| Duplicate payment_transaction_id | 0 | **0** |
-| Negative stock | 0 | **0** |
-| Inventory consumptions linked to sim orders | > 0 after accept | **10** rows; **22** `sale_consumption` txs (`reference_type=order_item`) |
-| SC-17 shortage | accept errors `inventory`; stock unchanged `0.001`; no consumption | PASS |
-| Cancel pending | stock snapshot unchanged (no consume until accept) | PASS |
-| Unpaid invoice | 403 | PASS |
-| Paid invoice | 200 | PASS |
-| Customer `private-role.waiter` | 403 | PASS |
-| Café-wide financial report | includes **seed + sim**; not equal to sim-only totals | keys present; sim-only compared independently |
-
-Pending unconfirmed count **11** is expected (SC-11/14b/17 unpaid-after-fail/28/31 and volume not fully settled). Not treated as a difference.
-
-Gateways Razorpay/PayU/Paytm/PhonePe: **N/A** (disabled; initiate 422). Concurrent oversell: existing `ConcurrentOrderingIntegrityTest` in full suite **PASS** (separate isolated DB, two processes). Sequential token idempotency: SC-13.
+Dining rounds among captured ids: **4** (two sessions: cash + SIMULATED UPI). Delivery cash checkout remains ineligible (SC-03 422, no order).
 
 ---
 
-## 5. Regression
+## 4. Inventory reconciliation (accepted / consumed simulation orders)
+
+Consume-on-accept only. Expected qty = recipe line × item qty (+ add-on recipe lines). Matched to unreversed `order_inventory_consumptions`.
+
+| Order | Result |
+| --- | --- |
+| CC-191226-9003, 9006–9009, 9018, 9025 (**7** orders) | expected rows **10** = actual **10**; mismatches **[]** |
+| Negative `ingredients.current_stock` | **0** |
+| SC-17 | accept blocked; stock left at `0.001`; no consumption row |
+
+Pending/cancelled/unaccepted simulation orders correctly have **no** ledger rows.
+
+---
+
+## 5. Administrator financial report (today, isolated DB)
+
+Report query: confirmed retail takeaway/delivery with `payment_confirmed_at` in window + confirmed dining with `paid_at` in window. Independent SQL uses the same filters, split by `[VIRTUAL]` notes vs seed.
+
+| Bucket | Count | Gross (subtotal) | Discounts | Tax | Net |
+| --- | --- | --- | --- | --- | --- |
+| Seed retail | 5 | 38.70 | 0.00 | 1.94 | 40.64 |
+| Simulation retail | 18 | 124.25 | 124.25 | 0.00 | 0.00 |
+| Dining paid (2 sessions) | 2 | 24.00 | 24.00 | 0.00 | 0.00 |
+| Independent total | 25 | 186.95 | 148.25 | 1.94 | 40.64 |
+| Admin report `summary` | 25 | 186.95 | 148.25 | 1.94 | 40.64 |
+| Difference | **0** | **0.00** | **0.00** | **0.00** | **0.00** |
+
+Simulation retail net **0.00** matches stored `total_amount` after discounts on those confirmed rows (not a report bug). Café-wide report **must** include seed; sim-only net is not the café total.
+
+---
+
+## 6. Command safety and git hygiene
+
+Executed refusals:
+
+- `coffee:virtual-cafe setup --database=coffee` → refuses protected `coffee`
+- `coffee:virtual-cafe cleanup --database=orders_copy` → must start with `coffee_virtual_`
+- `coffee:virtual-cafe cleanup --database=mysql` → forbidden (PHPUnit)
+- `APP_ENV=production php artisan coffee:virtual-cafe status` → local/testing only
+- Drop/create only after `assertDatabaseName`; QR write/delete is `virtual-cafe/test-only-qr.png` on the **local** disk (plus delete of obsolete `website/virtual-cafe-test-only-qr.png` filename only)
+
+Git (commit `cd60efe` tree): PHP + this report + tests. **Not** committed: `storage/app/virtual-cafe/last-run.json`, TEST ONLY PNG, `.env`, factory emails, UTRs, DB dumps. Committed VPA is invalid (`@upi.invalid`). PHPUnit Reverb placeholders are test-only.
+
+---
+
+## 7. Reconciliation checklist
+
+| Check | Result |
+| --- | --- |
+| Payable math on captured orders | PASS (`[]`) |
+| Confirmed without timestamp | 0 |
+| Duplicate payment_transaction_id | 0 |
+| Ingredient expected vs actual on consumed sim orders | **10 = 10**, mismatches **[]** |
+| Financial report vs independent seed+sim+dining | **all diffs 0.00 / 0** |
+| Unpaid invoice 403 / paid 200 | PASS |
+| Customer `private-role.waiter` 403 (Reverb driver) | PASS |
+
+Gateways Razorpay/PayU/Paytm/PhonePe: **N/A**. Concurrent oversell: `ConcurrentOrderingIntegrityTest` in full suite. Sequential token idempotency: SC-13.
+
+---
+
+## 8. Regression (on `cd60efe`)
 
 | Gate | Result |
 | --- | --- |
 | Virtual café simulate ×2 | **32/32 PASS** both |
-| PHPUnit full | **926 passed, 1 skipped** (simulation skipped without `VIRTUAL_CAFE_RUN`), 927 tests, 6595 assertions |
+| PHPUnit full (publication) | **928 passed, 1 skipped**, 929 tests, 6598 assertions |
 | Guard + AddOn store | **PASS** |
 | Pint `--dirty` | **PASS** |
 | PWA `typecheck` | **PASS** |
@@ -100,7 +147,7 @@ Gateways Razorpay/PayU/Paytm/PhonePe: **N/A** (disabled; initiate 422). Concurre
 
 ---
 
-## 6. Remaining blockers
+## 9. Remaining blockers
 
 - **F-007–F-010** owner (payment QR, images, GSTIN, menu confirm) — not software.
 - **F-011 / F-018** deferred.
