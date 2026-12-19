@@ -65,6 +65,7 @@ enum OperationalNotificationType: string
     case InventoryStockRestored = 'inventory.stock_restored';
     case InventoryRefillRequested = 'inventory.refill_requested';
     case InventoryRefillUpdated = 'inventory.refill_updated';
+    case ProcurementRequisitionApproved = 'procurement.requisition.approved';
 
     public function isCustomerFacing(): bool
     {

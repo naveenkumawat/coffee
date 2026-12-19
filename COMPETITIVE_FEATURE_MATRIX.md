@@ -1,7 +1,7 @@
 # Competitive feature matrix — Sip The Soul V2 vs Petpooja (public capabilities)
 
 **Planning cycle:** 2026-12-19  
-**Baseline:** Phase-1 + V2 Wave 1 kernel + Wave 2 POS money (`WAVE_2_VALIDATION_REPORT.md`). Do not copy competitor UI.  
+**Baseline:** Phase-1 + Wave 1 kernel + Wave 2 POS + Wave 3 inventory (`WAVE_3_VALIDATION_REPORT.md`). Do not copy competitor UI.  
 **Competitor method:** public product, pricing, marketplace, inventory, offline POS, SLA pages only. No proprietary UI, code, or branding copied.
 
 ## Status legend
@@ -37,13 +37,13 @@ Primary classification only (mixed Partial/External counted as External when the
 
 | Status | Count |
 | --- | --- |
-| Existing | 10 |
-| Partial | 29 |
-| Missing | 41 |
+| Existing | 17 |
+| Partial | 28 |
+| Missing | 35 |
 | External | 8 |
 | **Total catalogued** | **88** |
 
-Classification index: TEN 9 (1P/8M) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (1E/5P/3M) · MENU 6 (2E/1P/3M) · INV 10 (1E/2P/6M/1X) · PAY 7 (1E/2P/1M/3X) · CRM 7 (3E/3P/1M) · FIN 9 (2E/2P/3M/2X) · OFF 5 (1P/2M/2X) · AI 5 (3P/2M).
+Classification index: TEN 9 (1P/8M) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (1E/5P/3M) · MENU 6 (2E/1P/3M) · INV 10 (8E/1P/1X) · PAY 7 (1E/2P/1M/3X) · CRM 7 (3E/3P/1M) · FIN 9 (2E/2P/3M/2X) · OFF 5 (1P/2M/2X) · AI 5 (3P/2M).
 
 Priority: P0 support + tenancy foundations; P1 POS money path; P2 floor/kitchen devices; P3 supply chain; P4 integrations/CRM depth; P5 reporting/workforce/offline; P6 AI.
 
@@ -494,8 +494,8 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 ### MENU-06 Recipe costing
 - **Priority:** P3 (preserve)  
 - **Status:** Existing  
-- **Existing:** `RecipeService`, `RecipeCostingService`, add-on recipe lines.  
-- **Gap:** Multi-stage / manufacturing (INV-07).  
+- **Existing:** `RecipeService`, `RecipeCostingService`, add-on recipe lines; Wave 3 production batches record actual vs theoretical cost.  
+- **Gap:** Channel-specific recipe variants (MENU-03).  
 - **Complexity:** S preserve
 
 ---
@@ -506,8 +506,8 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 - **Priority:** P3 (preserve)  
 - **Status:** Existing  
 - **Competitor:** Item-wise auto deduction (poss, inventory page).  
-- **Existing:** `OrderInventoryConsumption`, `InventoryTransaction`, accept/cancel restore.  
-- **Proposed:** Keep semantics; scope outlet.  
+- **Existing:** `OrderInventoryConsumption`, `InventoryTransaction` sole writer; outlet balances; FEFO lots when present; refunds do **not** restore stock.  
+- **Proposed:** Keep consume-on-accept.  
 - **Acceptance:** Existing consumption tests pass per outlet.  
 - **Complexity:** M (scoping)
 
@@ -515,59 +515,57 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 - **Priority:** P3 (preserve)  
 - **Status:** Partial  
 - **Competitor:** Low-stock and expiry alerts (blog).  
-- **Existing:** Thresholds, refill requests, operational stock alerts.  
-- **Gap:** Expiry/batches.  
+- **Existing:** Thresholds, refill requests, operational stock alerts, expiry write-off (`LotService::writeOffExpired`).  
+- **Gap:** Dedicated expiry alert type (still uses stock-low/refill).  
 - **Complexity:** S preserve / M batches
 
 ### INV-03 Supplier master
 - **Priority:** P3  
-- **Status:** Partial  
-- **Existing:** Denormalised `supplier_*` on ingredients.  
+- **Status:** Existing  
+- **Existing:** `suppliers` + `supplier_items`; denormalised `supplier_*` on ingredients retained.  
 - **Competitor:** Supplier master (inventory page, blog).  
-- **Proposed:** `suppliers` + links; migrate fields.  
 - **Complexity:** S
 
 ### INV-04 Purchase orders
 - **Priority:** P3  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Raise PO to supplier or central kitchen (inventory page).  
-- **Existing:** Refill request is internal, not PO.  
-- **Proposed:** PO → GRN → stock in; idempotent.  
+- **Existing:** PR → approve → PO → GRN (partial, idempotent); over-receipt rejected.  
 - **Complexity:** L
 
 ### INV-05 Batches and expiry
 - **Priority:** P3  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Expiry monitoring bakeries/ice cream (blog).  
-- **Proposed:** Lot/batch on inbound; FEFO consume; alerts.  
+- **Existing:** `inventory_lots`; FEFO consume on sale; expiry write-off; FIFO/FEFO by `expires_on`.  
 - **Complexity:** L
 
 ### INV-06 Central kitchen and transfers
 - **Priority:** P3  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Central kitchen module (pricing, inventory page).  
-- **Proposed:** Special outlet type `commissary`; transfer orders with in-transit state.  
+- **Existing:** `outlets.is_commissary`; `stock_transfers` dispatch/receipt; tenant `current_stock` unchanged.  
 - **Complexity:** L
 
 ### INV-07 Manufacturing / production
 - **Priority:** P3  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Multi-stage recipe (inventory page).  
-- **Proposed:** Production batch: consume WIP, produce finished/prep items.  
+- **Existing:** `recipe_stages`, `production_batches`; `ProductionInput`/`ProductionOutput`; theoretical vs actual cost.  
 - **Complexity:** L
 
 ### INV-08 Purchase invoices / AP
 - **Priority:** P4  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Purchase bill payments (blog).  
-- **Proposed:** AP bills vs PO; not full accounting (FIN-05).  
+- **Existing:** `purchase_invoices`, `vendor_credit_notes`; payables in valuation; not full GL (FIN-05).  
 - **Complexity:** M
 
 ### INV-09 Daily stock closing
 - **Priority:** P3  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Daily stock closing tracker (blog).  
-- **Proposed:** Count sheet vs theoretical; variance reasons.  
+- **Existing:** `stocktakes` + `StocktakeService` Correction/ManualAddition via ledger.  
 - **Complexity:** M
 
 ### INV-10 Smart purchase (competitive extra)

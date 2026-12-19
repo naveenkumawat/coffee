@@ -13,7 +13,8 @@ class PermissionCatalog
     {
         $pos = ['pos.access', 'pos.bill', 'pos.tender', 'pos.split', 'till.open', 'till.close'];
         $finance = ['orders.refund', 'orders.refund.approve', 'pos.void', 'reports.financial', 'reports.audit'];
-        $admin = [...$pos, ...$finance, 'devices.manage', 'entitlements.manage', 'support.note.private', 'support.assign', 'support.escalate'];
+        $procurement = ['procurement.requisition', 'procurement.approve', 'procurement.po', 'procurement.grn', 'procurement.invoice', 'procurement.return', 'inventory.transfer', 'inventory.production', 'inventory.stocktake'];
+        $admin = [...$pos, ...$finance, ...$procurement, 'devices.manage', 'entitlements.manage', 'support.note.private', 'support.assign', 'support.escalate'];
 
         return match ($role) {
             UserRole::Owner, UserRole::Manager => $admin,

@@ -22,6 +22,10 @@ class InventoryTransactionTransfer extends AbstractTransfer implements Inventory
 
     protected ?int $createdBy = null;
 
+    protected ?string $idempotencyKey = null;
+
+    protected ?string $unitCost = null;
+
     public function getIngredientId(): ?int
     {
         return $this->ingredientId;
@@ -102,6 +106,26 @@ class InventoryTransactionTransfer extends AbstractTransfer implements Inventory
         $this->createdBy = $createdBy;
     }
 
+    public function getIdempotencyKey(): ?string
+    {
+        return $this->idempotencyKey;
+    }
+
+    public function setIdempotencyKey(?string $idempotencyKey): void
+    {
+        $this->idempotencyKey = $idempotencyKey;
+    }
+
+    public function getUnitCost(): ?string
+    {
+        return $this->unitCost;
+    }
+
+    public function setUnitCost(?string $unitCost): void
+    {
+        $this->unitCost = $unitCost;
+    }
+
     public function toArray(): array
     {
         return [
@@ -113,6 +137,8 @@ class InventoryTransactionTransfer extends AbstractTransfer implements Inventory
             'reference_id' => $this->referenceId,
             'notes' => $this->notes,
             'created_by' => $this->createdBy,
+            'idempotency_key' => $this->idempotencyKey,
+            'unit_cost' => $this->unitCost,
         ];
     }
 }

@@ -40,5 +40,13 @@ interface InventoryTransactionTransferInterface
 
     public function setCreatedBy(?int $createdBy): void;
 
+    public function getIdempotencyKey(): ?string;
+
+    public function setIdempotencyKey(?string $idempotencyKey): void;
+
+    public function getUnitCost(): ?string;
+
+    public function setUnitCost(?string $unitCost): void;
+
     public function toArray(): array;
 }

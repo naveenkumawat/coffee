@@ -1,6 +1,6 @@
 # Development roadmap V2
 
-**Mode:** Wave 2 implemented on `feature/v2-wave2-pos-money`. Preserve Phase-1. No merge or deploy.
+**Mode:** Wave 3 implemented on `feature/v2-wave3-inventory-procurement` (from Wave 2 `24b86d9`). Owner reassigned Wave 3 to inventory/procurement; floor devices follow. Preserve Phase-1. No merge or deploy.
 
 **Inputs:** `AGENT_HANDOVER.md`, `COMPETITIVE_FEATURE_MATRIX.md` (88 capabilities), `SUPPORT_SYSTEM_REQUIREMENTS.md`, `PLATFORM_ARCHITECTURE_V2.md`.
 
@@ -12,9 +12,9 @@
 
 | Status | Count | Share |
 | --- | --- | --- |
-| Existing (preserve) | 10 | 11% |
-| Partial (extend) | 29 | 33% |
-| Missing (build) | 41 | 47% |
+| Existing (preserve) | 17 | 19% |
+| Partial (extend) | 28 | 32% |
+| Missing (build) | 35 | 40% |
 | External dependency | 8 | 9% |
 | **Total** | **88** | 100% |
 
@@ -23,13 +23,14 @@
 | 0 | Decisions + isolation spike | ARCH-D1–D12, TEN-05 spike | M |
 | 1 | Support + platform identity | SUP-01–10, TEN-06, TEN-01 | L |
 | 2 | Outlets, plans, cashier money | TEN-02/04/07/08, POS-01–03/05–08/10–11, PAY-01/02/07, FIN-09, AI-03 | XL |
-| 3 | Floor devices | KDS-02, CAP-03, TOK-04, KSK-05, FLR-09, POS-04/09, OFF-03 | L |
-| 4 | Supply chain | INV-03–09, MENU-02–05, INV-06/07 | XL |
-| 5 | Growth integrations | PAY-03–06, CRM-01/04–06, RSV-07, FIN-05/06 | XL + External |
-| 6 | Scale ops | FIN-03/04/07/08, OFF-01/02/04, TEN-03/09, DDS-06, WCD-08 | XL |
-| 7 | Intelligence | AI-01/02/05, INV-10, CRM-07 surface | L |
+| 3 | Supply chain (owner-reassigned) | INV-03–09, INV-05/06/07 | XL |
+| 4 | Floor devices | KDS-02, CAP-03, TOK-04, KSK-05, FLR-09, POS-04/09, OFF-03 | L |
+| 5 | Menu channels | MENU-02–05 | L |
+| 6 | Growth integrations | PAY-03–06, CRM-01/04–06, RSV-07, FIN-05/06 | XL + External |
+| 7 | Scale ops | FIN-03/04/07/08, OFF-01/02/04, TEN-03/09, DDS-06, WCD-08 | XL |
+| 8 | Intelligence | AI-01/02/05, INV-10, CRM-07 surface | L |
 
-Existing preserve-in-place: KOT-01, MENU-01, MENU-06, INV-01, PAY-01, CRM-02, CRM-03, CRM-07, FIN-01, FIN-02 (+ OFF-05 shell).
+Existing preserve-in-place: KOT-01, MENU-01, MENU-06, INV-01, PAY-01, CRM-02, CRM-03, CRM-07, FIN-01, FIN-02 (+ OFF-05 shell). Wave 3 added INV-03–09.
 
 ---
 
@@ -93,7 +94,29 @@ See `WAVE_2_VALIDATION_REPORT.md`. PHPUnit **955 passed, 1 skipped**.
 
 ---
 
-## Wave 3 — P2 KDS, captain, kiosk, tokens, reservations (software)
+## Wave 3 — Inventory & procurement — **complete**
+
+See `WAVE_3_VALIDATION_REPORT.md`. PHPUnit **965 passed, 1 skipped**. Isolated MySQL `coffee_wave3_iso` PASS.
+
+| ID | Status | Complexity |
+| --- | --- | --- |
+| INV-03 Supplier master | Done | S |
+| INV-04 PO/GRN/partial receipt | Done | L |
+| INV-05 Lots/FEFO/expiry | Done | L |
+| INV-06 Commissary + transfers | Done | L |
+| INV-07 Production batches | Done | L |
+| INV-08 Invoices/credit notes | Done | M |
+| INV-09 Stocktake | Done | M |
+| INV-02 expiry write-off | Partial (no dedicated expiry alert type) | M |
+| INV-01 outlet ledger | Done (same `InventoryService`) | M |
+
+**Depends:** Wave 2 tenant/outlet; consume-on-accept unchanged; refunds never auto-restore stock.
+
+**Acceptance:** Purchase→production→sale; partial GRN idempotent; vendor return; transfer tenant stock constant; two tenants; cashier cannot PR.
+
+---
+
+## Wave 4 — P2 KDS, captain, kiosk, tokens, reservations (software)
 
 | ID | Status | Complexity |
 | --- | --- | --- |
@@ -105,7 +128,7 @@ See `WAVE_2_VALIDATION_REPORT.md`. PHPUnit **955 passed, 1 skipped**.
 | POS-04 Table merge | Partial | M |
 | POS-09 Print templates | Partial | M |
 | OFF-03 Print agent | External | M |
-| RSV-07 First-party diary | Missing | L (partners = Wave 5) |
+| RSV-07 First-party diary | Missing | L (partners = later) |
 
 **Depends:** TEN-08 devices; unpaid-never-kitchen for kiosk.
 
@@ -113,18 +136,10 @@ See `WAVE_2_VALIDATION_REPORT.md`. PHPUnit **955 passed, 1 skipped**.
 
 ---
 
-## Wave 4 — P3 Procurement, inventory, production, menu channels
+## Wave 5 — Menu channels (was Wave 4 remainder)
 
 | ID | Status | Complexity |
 | --- | --- | --- |
-| INV-02 extend expiry alerts | Partial | M |
-| INV-03 Supplier master | Partial | S |
-| INV-04 PO/GRN | Missing | L |
-| INV-05 Batches/FEFO | Missing | L |
-| INV-06 Central kitchen | Missing | L |
-| INV-07 Manufacturing | Missing | L |
-| INV-08 AP bills | Missing | M |
-| INV-09 Stock close | Missing | M |
 | MENU-02 Combos | Missing | L |
 | MENU-03 Channel price | Missing | M |
 | MENU-04 Channel availability | Partial | M |
@@ -132,11 +147,11 @@ See `WAVE_2_VALIDATION_REPORT.md`. PHPUnit **955 passed, 1 skipped**.
 
 **Depends:** TEN-02/03; keep consume-on-accept.
 
-**Acceptance:** Consume still on accept; PO inbound lots; combo splits KOT; HO push conflict visible.
+**Acceptance:** Combo splits KOT; HO push conflict visible.
 
 ---
 
-## Wave 5 — P4 Integrations, delivery, CRM, marketing depth
+## Wave 6 — P4 Integrations, delivery, CRM, marketing depth
 
 | ID | Status | Note |
 | --- | --- | --- |
@@ -158,7 +173,7 @@ Loyalty/referrals/campaigns: scope to tenant only this wave if not done in Wave 
 
 ---
 
-## Wave 6 — P5 Reporting, workforce, offline node
+## Wave 7 — P5 Reporting, workforce, offline node
 
 | ID | Status |
 | --- | --- |
@@ -178,7 +193,7 @@ Offline only after Wave 2 money path is stable.
 
 ---
 
-## Wave 7 — P6 AI and competitive extras
+## Wave 8 — P6 AI and competitive extras
 
 AI-01 assistant (read-only), AI-02 forecast, AI-05 upsell surfaces, INV-10 purchase network (External — skip until suppliers exist).
 

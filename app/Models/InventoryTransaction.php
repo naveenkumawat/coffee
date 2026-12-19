@@ -26,6 +26,10 @@ class InventoryTransaction extends AbstractModel
         'reference_id',
         'notes',
         'created_by',
+        'idempotency_key',
+        'unit_cost',
+        'total_cost',
+        'lot_id',
     ];
 
     protected function casts(): array
@@ -38,6 +42,8 @@ class InventoryTransaction extends AbstractModel
             'base_quantity' => 'decimal:3',
             'stock_before' => 'decimal:3',
             'stock_after' => 'decimal:3',
+            'unit_cost' => 'decimal:4',
+            'total_cost' => 'decimal:4',
         ];
     }
 

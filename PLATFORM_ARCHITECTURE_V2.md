@@ -52,7 +52,7 @@ Until ARCH-D1, D3, D4, D10 are accepted, do not write production migrations beyo
 | Commerce | cart, checkout, orders, dining | existing services |
 | Tender | payment attempts, refunds, till sessions | `PaymentService` extended |
 | Fulfilment | preparations, KDS read models, tokens | `OrderPreparation` |
-| Inventory | ledger, PO, lots, transfers | existing ledger |
+| Inventory | one `InventoryService` ledger; PO/GRN/lots/transfers/production | Wave 3 extends existing ledger |
 | CRM | loyalty, campaigns, feedback | existing ledgers |
 | Support | tickets, SLA, KB | new |
 | Audit | append-only events | status history remains |
@@ -251,8 +251,8 @@ ARCH-D1/D3/D4/D10
   → SUP-* (P0)
   → POS-02/11 + PAY refund/split (P1)
   → TEN-02/08 terminals
-  → Floor: KDS/token/kiosk/captain (P2)
-  → Inventory PO/lots/CK (P3)
+  → Inventory PO/lots/CK (Wave 3, owner-reassigned)
+  → Floor: KDS/token/kiosk/captain (P2, next)
   → Integrations (P4, External)
   → Reports/workforce/offline node (P5)
   → AI (P6)

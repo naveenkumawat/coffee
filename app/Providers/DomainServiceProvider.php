@@ -50,8 +50,14 @@ use App\Services\Ingredient\IngredientService;
 use App\Services\Ingredient\IngredientServiceInterface;
 use App\Services\Inventory\InventoryRefillRequestService;
 use App\Services\Inventory\InventoryRefillRequestServiceInterface;
+use App\Services\Inventory\InventoryReportingService;
+use App\Services\Inventory\InventoryReportingServiceInterface;
 use App\Services\Inventory\InventoryService;
 use App\Services\Inventory\InventoryServiceInterface;
+use App\Services\Inventory\ProductionService;
+use App\Services\Inventory\ProductionServiceInterface;
+use App\Services\Inventory\StockTransferService;
+use App\Services\Inventory\StockTransferServiceInterface;
 use App\Services\Invoice\DiningInvoiceService;
 use App\Services\Invoice\DiningInvoiceServiceInterface;
 use App\Services\Invoice\OrderInvoiceService;
@@ -102,6 +108,8 @@ use App\Services\Personalisation\PersonalisationProfileService;
 use App\Services\Personalisation\PersonalisationProfileServiceInterface;
 use App\Services\Pos\PosBillingService;
 use App\Services\Pos\PosBillingServiceInterface;
+use App\Services\Procurement\ProcurementService;
+use App\Services\Procurement\ProcurementServiceInterface;
 use App\Services\Product\ProductCatalogService;
 use App\Services\Product\ProductCatalogServiceInterface;
 use App\Services\Product\ProductCategoryService;
@@ -245,5 +253,9 @@ class DomainServiceProvider extends ServiceProvider
         $this->app->bind(TillSessionServiceInterface::class, TillSessionService::class);
         $this->app->bind(EntitlementServiceInterface::class, EntitlementService::class);
         $this->app->bind(DeviceServiceInterface::class, DeviceService::class);
+        $this->app->bind(ProcurementServiceInterface::class, ProcurementService::class);
+        $this->app->bind(StockTransferServiceInterface::class, StockTransferService::class);
+        $this->app->bind(ProductionServiceInterface::class, ProductionService::class);
+        $this->app->bind(InventoryReportingServiceInterface::class, InventoryReportingService::class);
     }
 }

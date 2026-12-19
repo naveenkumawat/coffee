@@ -6,8 +6,10 @@ use App\Enums\IngredientUnit;
 use App\Enums\InventoryTransactionType;
 use App\Events\Inventory\IngredientStockStatusChanged;
 use App\Models\Ingredient;
+use App\Models\InventoryOutletBalance;
 use App\Models\InventoryTransaction;
 use App\Repositories\Inventory\InventoryRepositoryInterface;
+use App\Support\Tenant\TenantContext;
 use App\Transfers\Inventory\InventoryTransactionTransferInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +25,14 @@ class InventoryService implements InventoryServiceInterface
     public function recordTransaction(InventoryTransactionTransferInterface $data): InventoryTransaction
     {
         return DB::transaction(function () use ($data): InventoryTransaction {
+            $idempotencyKey = $data->getIdempotencyKey();
+            if (filled($idempotencyKey)) {
+                $existing = InventoryTransaction::query()->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
+                if ($existing !== null) {
+                    return $existing;
+                }
+            }
+
             $ingredient = $this->inventory->lockIngredient((int) $data->getIngredientId());
             $transactionType = InventoryTransactionType::from((string) $data->getTransactionType());
             $measurementUnit = IngredientUnit::from((string) $data->getMeasurementUnit());
@@ -37,13 +47,22 @@ class InventoryService implements InventoryServiceInterface
             $quantity = $this->normalizeDecimal((string) $data->getQuantity(), 3);
             $baseQuantity = $measurementUnit->normalize($quantity, 3);
             $stockBefore = $this->normalizeDecimal((string) $ingredient->current_stock, 3);
-            $stockAfter = $this->calculateStockAfter($transactionType, $stockBefore, $baseQuantity);
+            $stockAfter = $transactionType->relocatesBetweenOutlets()
+                ? $stockBefore
+                : $this->calculateStockAfter($transactionType, $stockBefore, $baseQuantity);
 
             if (bccomp($stockAfter, '0', 3) === -1) {
                 throw ValidationException::withMessages([
                     'quantity' => 'This transaction would reduce stock below zero.',
                 ]);
             }
+
+            $this->applyOutletBalance($transactionType, (int) $ingredient->id, $baseQuantity);
+
+            $unitCost = $data->getUnitCost();
+            $totalCost = $unitCost !== null
+                ? bcmul($this->normalizeDecimal($unitCost, 4), $baseQuantity, 4)
+                : null;
 
             $transaction = $this->inventory->createTransaction([
                 'ingredient_id' => $ingredient->id,
@@ -58,6 +77,9 @@ class InventoryService implements InventoryServiceInterface
                 'reference_id' => $data->getReferenceId(),
                 'notes' => $data->getNotes(),
                 'created_by' => $data->getCreatedBy(),
+                'idempotency_key' => $idempotencyKey,
+                'unit_cost' => $unitCost,
+                'total_cost' => $totalCost,
             ]);
 
             $this->inventory->updateIngredientStock($ingredient, $stockAfter);
@@ -129,6 +151,50 @@ class InventoryService implements InventoryServiceInterface
         throw ValidationException::withMessages([
             'transaction_type' => 'Unsupported inventory transaction type.',
         ]);
+    }
+
+    protected function applyOutletBalance(InventoryTransactionType $transactionType, int $ingredientId, string $baseQuantity): void
+    {
+        $outletId = app(TenantContext::class)->outletId() ?? 1;
+        $balance = InventoryOutletBalance::query()
+            ->where('outlet_id', $outletId)
+            ->where('ingredient_id', $ingredientId)
+            ->lockForUpdate()
+            ->first();
+
+        if ($balance === null) {
+            $existing = InventoryOutletBalance::query()->where('ingredient_id', $ingredientId)->exists();
+            $ingredient = Ingredient::query()->whereKey($ingredientId)->first();
+            $seed = (! $existing && $ingredient !== null)
+                ? $this->normalizeDecimal((string) $ingredient->current_stock, 3)
+                : '0.000';
+
+            $balance = InventoryOutletBalance::query()->create([
+                'tenant_id' => (int) ($ingredient?->tenant_id ?? app(TenantContext::class)->requireId()),
+                'outlet_id' => $outletId,
+                'ingredient_id' => $ingredientId,
+                'quantity' => $seed,
+            ]);
+        }
+
+        $current = $this->normalizeDecimal((string) $balance->quantity, 3);
+        $next = $current;
+
+        if ($transactionType->isAbsoluteAdjustment()) {
+            $next = $baseQuantity;
+        } elseif ($transactionType === InventoryTransactionType::TransferDispatch || $transactionType->isDecrease()) {
+            $next = bcsub($current, $baseQuantity, 3);
+        } elseif ($transactionType === InventoryTransactionType::TransferReceipt || $transactionType->isIncrease()) {
+            $next = bcadd($current, $baseQuantity, 3);
+        }
+
+        if (bccomp($next, '0', 3) === -1) {
+            throw ValidationException::withMessages([
+                'quantity' => 'This transaction would reduce outlet stock below zero.',
+            ]);
+        }
+
+        $balance->forceFill(['quantity' => $next])->save();
     }
 
     protected function normalizeDecimal(string $value, int $scale): string

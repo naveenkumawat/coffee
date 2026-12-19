@@ -18,6 +18,7 @@ class Outlet extends AbstractModel
         'timezone',
         'is_primary',
         'is_active',
+        'is_commissary',
     ];
 
     /**
@@ -28,6 +29,7 @@ class Outlet extends AbstractModel
         return [
             'is_primary' => 'boolean',
             'is_active' => 'boolean',
+            'is_commissary' => 'boolean',
         ];
     }
 

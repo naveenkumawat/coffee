@@ -26,6 +26,7 @@ use App\Http\Controllers\Administrator\MenuCategoryController;
 use App\Http\Controllers\Administrator\MenuItemController;
 use App\Http\Controllers\Administrator\OperationalPerformanceReportController;
 use App\Http\Controllers\Administrator\OrderController;
+use App\Http\Controllers\Administrator\ProcurementController;
 use App\Http\Controllers\Administrator\ProductCategoryController;
 use App\Http\Controllers\Administrator\ProductController;
 use App\Http\Controllers\Administrator\ProductFlavourController;
@@ -203,6 +204,8 @@ Route::middleware(['auth:admin', 'role:owner,manager'])->group(function (): void
     Route::get('inventory/refill-requests/{inventoryRefillRequest}', [InventoryRefillRequestController::class, 'show'])->name('inventory.refill-requests.show');
     Route::patch('inventory/refill-requests/{inventoryRefillRequest}/approve', [InventoryRefillRequestController::class, 'approve'])->name('inventory.refill-requests.approve');
     Route::patch('inventory/refill-requests/{inventoryRefillRequest}/reject', [InventoryRefillRequestController::class, 'reject'])->name('inventory.refill-requests.reject');
+    Route::get('procurement', [ProcurementController::class, 'index'])->name('procurement.index');
+    Route::post('procurement/suppliers', [ProcurementController::class, 'storeSupplier'])->name('procurement.suppliers.store');
 
     Route::resource('users', UserController::class);
     Route::post('users/{user}/block-ordering', [UserController::class, 'blockOrdering'])->name('users.block-ordering');

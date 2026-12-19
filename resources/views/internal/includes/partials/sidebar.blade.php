@@ -73,6 +73,7 @@
                     ['label' => 'Overview', 'route' => 'administrator.inventory.index', 'pattern' => 'administrator.inventory.index', 'icon' => 'ki-abstract-41'],
                     ['label' => 'History', 'route' => 'administrator.inventory.history', 'pattern' => 'administrator.inventory.history', 'icon' => 'ki-time'],
                     ['label' => 'Refill Requests', 'route' => 'administrator.inventory.refill-requests.index', 'pattern' => 'administrator.inventory.refill-requests.*', 'icon' => 'ki-delivery-3'],
+                    ['label' => 'Procurement', 'route' => 'administrator.procurement.index', 'pattern' => 'administrator.procurement.*', 'icon' => 'ki-parcel'],
                 ] : [],
             ],
             [

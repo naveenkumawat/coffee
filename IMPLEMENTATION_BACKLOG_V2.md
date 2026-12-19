@@ -1,6 +1,6 @@
 # Implementation backlog V2 (88 features, dependency order)
 
-Reuse existing modules. No duplicate engines. Wave 1–2 **frozen** below. Later waves not scheduled until Wave 2 gates pass.
+Reuse existing modules. No duplicate engines. Wave 1–3 **frozen** below. Next: original floor-device Wave (KDS/captain) unless owner reassigns again.
 
 Legend: E Existing · P Partial · M Missing · X External. Effort S/M/L/XL.
 
@@ -59,8 +59,8 @@ PAY-02 **code paths only**; live credentials out of freeze.
 | KOT-01 | E | `OrderPreparation` |
 | MENU-01 | E | Product catalog |
 | MENU-06 | E | Recipe costing |
-| INV-01 | E | consume-on-accept |
-| INV-02 | P | refill — extend Wave 4 |
+| INV-01 | E | consume-on-accept (Wave 3 outlet+lots) |
+| INV-02 | P | refill + expiry write-off; dedicated expiry alerts remaining |
 | CRM-02 | E | loyalty ledger |
 | CRM-03 | E | referrals/campaigns |
 | CRM-07 | E | recommendations |
@@ -68,28 +68,34 @@ PAY-02 **code paths only**; live credentials out of freeze.
 | FIN-02 | E | inventory/ops reports |
 | OFF-05 | P | PWA shell |
 
-## Wave 3 (not frozen start)
+## Wave 3 Inventory & Procurement — **done** on `feature/v2-wave3-inventory-procurement`
+
+Owner reassigned Wave 3 from floor devices to INV. Evidence: `WAVE_3_VALIDATION_REPORT.md`. PHPUnit **965 passed, 1 skipped**.
+
+INV-03–09, INV-01 outlet balances, INV-02 expiry write-off, MENU-06 production actual/theoretical.
+
+## Wave 4 (was Wave 3 in original roadmap)
 
 CAP-03, KDS-02, TOK-04, KSK-05, FLR-09, POS-04, POS-09, OFF-03(X), RSV-07 first-party, DDS-06, WCD-08, TEN-03.
 
-## Wave 4
+## Wave 5 menu channels (was Wave 4)
 
-MENU-02, MENU-03, MENU-04, MENU-05, INV-03–09.
+MENU-02, MENU-03, MENU-04, MENU-05.
 
-## Wave 5 (X gated)
+## Wave 6 (X gated)
 
 PAY-03, PAY-04, PAY-05, PAY-06, CRM-01, CRM-04, CRM-05, CRM-06, FIN-05, FIN-06, RSV-07 partners.
 
-## Wave 6–7
+## Wave 7–8
 
 TEN-09, FIN-03, FIN-04, FIN-07, FIN-08, OFF-01, OFF-02, OFF-04, AI-01, AI-02, AI-05, INV-10(X).
 
 ## Count check
 
-Wave1 13 + Wave2 17 (POS-03/PAY-07 counted once as row 24) + preserve 11 + later:  
+Wave1 13 + Wave2 17 + Wave3 INV-03–09 + preserve 11 + later:  
 TEN 9, SUP 10, POS 11, floor 9, MENU 6, INV 10, PAY 7, CRM 7, FIN 9, OFF 5, AI 5 = 88.  
 PAY-07 listed with POS-03 (same work).
 
-## Wave 1–2 non-goals
+## Wave 1–3 non-goals
 
 Marketplace, aggregators, offline node, print agent, IRP, Tally, kiosk hardware, AI assistant, inventing QR/GSTIN/prices, merging PR #2.
