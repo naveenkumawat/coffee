@@ -251,8 +251,8 @@ ARCH-D1/D3/D4/D10
   → SUP-* (P0)
   → POS-02/11 + PAY refund/split (P1)
   → TEN-02/08 terminals
-  → Inventory PO/lots/CK (Wave 3, owner-reassigned)
-  → Floor: KDS/token/kiosk/captain (P2, next)
+  → Inventory PO/lots/CK (Wave 3)
+  → Floor: KDS/token/kiosk/captain (Wave 4)
   → Integrations (P4, External)
   → Reports/workforce/offline node (P5)
   → AI (P6)

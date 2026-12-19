@@ -8,9 +8,12 @@ class RegisteredDevice extends AbstractModel
         'tenant_id',
         'outlet_id',
         'name',
+        'kind',
+        'station',
         'token_hash',
         'status',
         'last_seen_at',
+        'heartbeat_at',
         'revoked_at',
     ];
 
@@ -21,6 +24,7 @@ class RegisteredDevice extends AbstractModel
     {
         return [
             'last_seen_at' => 'datetime',
+            'heartbeat_at' => 'datetime',
             'revoked_at' => 'datetime',
         ];
     }

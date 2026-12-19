@@ -20,6 +20,10 @@ class OrderPreparation extends AbstractModel
         'cancelled_at',
         'accepted_by_user_id',
         'ready_by_user_id',
+        'priority',
+        'bumped_at',
+        'recalled_at',
+        'delayed_alert_at',
     ];
 
     protected function casts(): array
@@ -32,6 +36,10 @@ class OrderPreparation extends AbstractModel
             'ready_at' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'priority' => 'integer',
+            'bumped_at' => 'datetime',
+            'recalled_at' => 'datetime',
+            'delayed_alert_at' => 'datetime',
         ];
     }
 

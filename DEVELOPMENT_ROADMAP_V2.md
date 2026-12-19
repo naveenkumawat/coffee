@@ -1,6 +1,6 @@
 # Development roadmap V2
 
-**Mode:** Wave 3 implemented on `feature/v2-wave3-inventory-procurement` (from Wave 2 `24b86d9`). Owner reassigned Wave 3 to inventory/procurement; floor devices follow. Preserve Phase-1. No merge or deploy.
+**Mode:** Wave 4 implemented on `feature/v2-wave4-floor-devices` (from Wave 3 `35bb8e8`). Preserve Phase-1. No merge or deploy.
 
 **Inputs:** `AGENT_HANDOVER.md`, `COMPETITIVE_FEATURE_MATRIX.md` (88 capabilities), `SUPPORT_SYSTEM_REQUIREMENTS.md`, `PLATFORM_ARCHITECTURE_V2.md`.
 
@@ -12,9 +12,9 @@
 
 | Status | Count | Share |
 | --- | --- | --- |
-| Existing (preserve) | 17 | 19% |
-| Partial (extend) | 28 | 32% |
-| Missing (build) | 35 | 40% |
+| Existing (preserve) | 25 | 28% |
+| Partial (extend) | 23 | 26% |
+| Missing (build) | 32 | 36% |
 | External dependency | 8 | 9% |
 | **Total** | **88** | 100% |
 
@@ -116,23 +116,26 @@ See `WAVE_3_VALIDATION_REPORT.md`. PHPUnit **965 passed, 1 skipped**. Isolated M
 
 ---
 
-## Wave 4 — P2 KDS, captain, kiosk, tokens, reservations (software)
+## Wave 4 — Floor & device applications — **complete**
+
+See `WAVE_4_VALIDATION_REPORT.md`. PHPUnit **971 passed, 1 skipped**. Isolated MySQL `coffee_wave4_iso` PASS.
 
 | ID | Status | Complexity |
 | --- | --- | --- |
-| KDS-02 Display | Partial | M |
-| CAP-03 Captain = waiter PWA | Partial | M |
-| TOK-04 Token board | Missing | M |
-| KSK-05 Kiosk profile | Missing | L |
-| FLR-09 Areas | Partial | M |
-| POS-04 Table merge | Partial | M |
-| POS-09 Print templates | Partial | M |
-| OFF-03 Print agent | External | M |
-| RSV-07 First-party diary | Missing | L (partners = later) |
+| KDS-02 BAR/KITCHEN bump/recall/delay | Done | M |
+| CAP-03 Captain PWA + transfer/merge/split | Done | M |
+| TOK-04 Public token board (no PII) | Done | M |
+| KSK-05 Pay-first kiosk | Done | L |
+| FLR-09 Areas + occupancy | Done | M |
+| POS-04 Table transfer/merge/split | Done | M |
+| POS-09 Print jobs (simulated) | Partial | M |
+| OFF-03 Hardware print agent | External | M |
+| RSV-07 First-party diary + waitlist | Done | L |
+| INV-02 expiry notifications | Done | S |
 
-**Depends:** TEN-08 devices; unpaid-never-kitchen for kiosk.
+**Depends:** TEN-08 devices; unpaid kiosk never kitchens; consume-on-accept.
 
-**Acceptance:** Phase-1 waiter auto-accept vs customer pending preserved; token display has no PII; kiosk pay-first.
+**Acceptance:** Captain round → KDS bump → token board; kiosk unpaid has zero tickets; revoked device 401; simulated printer failure/retry. No hardware PASS.
 
 ---
 

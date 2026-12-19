@@ -3,8 +3,12 @@
 namespace App\Services\Inventory;
 
 use App\Enums\InventoryTransactionType;
+use App\Enums\OperationalNotificationPriority;
+use App\Enums\OperationalNotificationType;
+use App\Enums\UserRole;
 use App\Models\InventoryLot;
 use App\Models\User;
+use App\Services\OperationalNotification\OperationalNotificationServiceInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -12,6 +16,7 @@ class LotService
 {
     public function __construct(
         private InventoryPoster $poster,
+        private OperationalNotificationServiceInterface $notifications,
     ) {}
 
     public function consumeFefo(int $ingredientId, string $baseQuantity, ?User $actor, string $referenceType, int $referenceId, bool $fefo = true): void
@@ -77,6 +82,19 @@ class LotService
                     'notes' => 'Expired lot '.$lot->lot_code,
                 ]);
                 $lot->forceFill(['remaining_base_qty' => '0.000', 'status' => 'expired'])->save();
+                $this->notifications->createUniqueAndBroadcast(
+                    idempotencyKey: 'inventory.lot.expired.'.$lot->getKey(),
+                    type: OperationalNotificationType::InventoryLotExpired->value,
+                    category: 'inventory',
+                    title: 'Ingredient lot expired',
+                    message: 'Lot '.$lot->lot_code.' was written off as expired.',
+                    audience: [UserRole::Owner, UserRole::Manager],
+                    priority: OperationalNotificationPriority::High,
+                    actionRequired: true,
+                    subject: $lot,
+                    actor: $actor,
+                    broadcast: false,
+                );
                 $count++;
             });
 

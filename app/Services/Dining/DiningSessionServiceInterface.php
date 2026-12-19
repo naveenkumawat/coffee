@@ -172,4 +172,13 @@ interface DiningSessionServiceInterface
     public function findActiveForCustomer(User $customer): ?DiningSession;
 
     public function findActiveForTable(CafeTable $table): ?DiningSession;
+
+    public function transferToTable(DiningSession $session, CafeTable $table, User $actor): DiningSession;
+
+    public function mergeInto(DiningSession $source, DiningSession $target, User $actor): DiningSession;
+
+    /**
+     * @param  list<int>  $orderIds
+     */
+    public function splitOrders(DiningSession $session, CafeTable $table, array $orderIds, User $actor): DiningSession;
 }

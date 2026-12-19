@@ -15,12 +15,14 @@ class DeviceService implements DeviceServiceInterface
     /**
      * @return array{device: RegisteredDevice, token: string}
      */
-    public function register(string $name, ?int $outletId = null): array
+    public function register(string $name, ?int $outletId = null, string $kind = 'pos', ?string $station = null): array
     {
         $token = Str::random(48);
         $device = RegisteredDevice::query()->create([
             'outlet_id' => $outletId ?? $this->context->outletId() ?? 1,
             'name' => $name,
+            'kind' => $kind,
+            'station' => $station,
             'token_hash' => hash('sha256', $token),
             'status' => 'active',
         ]);
@@ -38,7 +40,20 @@ class DeviceService implements DeviceServiceInterface
             return null;
         }
 
-        $device->forceFill(['last_seen_at' => now()])->save();
+        $device->forceFill([
+            'last_seen_at' => now(),
+            'heartbeat_at' => now(),
+        ])->save();
+
+        return $device;
+    }
+
+    public function heartbeat(RegisteredDevice $device): RegisteredDevice
+    {
+        $device->forceFill([
+            'last_seen_at' => now(),
+            'heartbeat_at' => now(),
+        ])->save();
 
         return $device;
     }

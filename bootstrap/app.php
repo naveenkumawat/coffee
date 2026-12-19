@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AddRequestContext;
 use App\Http\Middleware\AuthenticateBroadcastRequest;
+use App\Http\Middleware\AuthenticateDevice;
 use App\Http\Middleware\EnsurePlatformAgent;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\ExposeSanctumCsrfToken;
@@ -83,6 +84,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'platform' => EnsurePlatformAgent::class,
+            'device' => AuthenticateDevice::class,
         ]);
         $middleware->appendToGroup('web', ResolveTenantContext::class);
         $middleware->appendToGroup('api', ResolveTenantContext::class);

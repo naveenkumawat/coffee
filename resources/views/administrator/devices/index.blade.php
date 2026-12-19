@@ -9,6 +9,13 @@
     <form method="post" action="{{ route('administrator.devices.store') }}" class="d-flex gap-3 mb-5">
         @csrf
         <input class="form-control mw-250px" name="name" required placeholder="Counter iPad">
+        <select class="form-select mw-150px" name="kind">
+            <option value="pos">POS</option>
+            <option value="kds">KDS</option>
+            <option value="kiosk">Kiosk</option>
+            <option value="token">Token</option>
+            <option value="printer">Printer</option>
+        </select>
         <button class="btn btn-primary" type="submit">Register</button>
     </form>
     <div class="card card-flush internal-card">

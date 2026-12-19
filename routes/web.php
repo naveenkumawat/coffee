@@ -13,3 +13,4 @@ Route::prefix('chef')->name('chef.')->group(base_path('routes/chef.php'));
 Route::prefix('waiter')->name('waiter.')->group(base_path('routes/waiter.php'));
 Route::prefix('platform')->name('platform.')->group(base_path('routes/platform.php'));
 Route::prefix('cashier')->name('cashier.')->group(base_path('routes/cashier.php'));
+Route::middleware('web')->group(base_path('routes/floor.php'));

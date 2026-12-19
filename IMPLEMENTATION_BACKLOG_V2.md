@@ -74,9 +74,13 @@ Owner reassigned Wave 3 from floor devices to INV. Evidence: `WAVE_3_VALIDATION_
 
 INV-03–09, INV-01 outlet balances, INV-02 expiry write-off, MENU-06 production actual/theoretical.
 
-## Wave 4 (was Wave 3 in original roadmap)
+## Wave 4 Floor & devices — **done** on `feature/v2-wave4-floor-devices`
 
-CAP-03, KDS-02, TOK-04, KSK-05, FLR-09, POS-04, POS-09, OFF-03(X), RSV-07 first-party, DDS-06, WCD-08, TEN-03.
+Evidence: `WAVE_4_VALIDATION_REPORT.md`. PHPUnit **971 passed, 1 skipped**.
+
+KDS-02, CAP-03, TOK-04, KSK-05, FLR-09, POS-04, RSV-07 (first-party), TEN-08 heartbeat/kind, POS-09 print jobs (simulated), INV-02 expiry notifications.
+
+Remaining floor: DDS-06, WCD-08 hardware, OFF-03 live printers.
 
 ## Wave 5 menu channels (was Wave 4)
 
@@ -96,6 +100,6 @@ Wave1 13 + Wave2 17 + Wave3 INV-03–09 + preserve 11 + later:
 TEN 9, SUP 10, POS 11, floor 9, MENU 6, INV 10, PAY 7, CRM 7, FIN 9, OFF 5, AI 5 = 88.  
 PAY-07 listed with POS-03 (same work).
 
-## Wave 1–3 non-goals
+## Wave 1–4 non-goals
 
 Marketplace, aggregators, offline node, print agent, IRP, Tally, kiosk hardware, AI assistant, inventing QR/GSTIN/prices, merging PR #2.

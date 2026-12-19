@@ -129,6 +129,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/sessions/{session}/request-bill', [WaiterDiningController::class, 'requestBill'])->name('sessions.request-bill');
         Route::post('/sessions/{session}/payment-method', [WaiterDiningController::class, 'setPaymentMethod'])->name('sessions.payment-method');
         Route::post('/sessions/{session}/cash', [WaiterDiningController::class, 'markCashReceived'])->name('sessions.cash.receive');
+        Route::post('/sessions/{session}/transfer', [WaiterDiningController::class, 'transfer'])->name('sessions.transfer');
+        Route::post('/sessions/{session}/merge', [WaiterDiningController::class, 'merge'])->name('sessions.merge');
+        Route::post('/sessions/{session}/split', [WaiterDiningController::class, 'split'])->name('sessions.split');
         Route::post('/sessions/{session}/close', [WaiterDiningController::class, 'close'])->name('sessions.close');
         Route::post('/sessions/{session}/reopen', [WaiterDiningController::class, 'reopen'])->name('sessions.reopen');
         Route::get('/sessions/{session}/invoice', [WaiterDiningController::class, 'invoice'])->name('sessions.invoice');

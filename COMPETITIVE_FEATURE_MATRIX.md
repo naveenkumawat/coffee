@@ -1,7 +1,7 @@
 # Competitive feature matrix — Sip The Soul V2 vs Petpooja (public capabilities)
 
 **Planning cycle:** 2026-12-19  
-**Baseline:** Phase-1 + Wave 1 kernel + Wave 2 POS + Wave 3 inventory (`WAVE_3_VALIDATION_REPORT.md`). Do not copy competitor UI.  
+**Baseline:** Phase-1 + Waves 1–4 (`WAVE_4_VALIDATION_REPORT.md`). Do not copy competitor UI.  
 **Competitor method:** public product, pricing, marketplace, inventory, offline POS, SLA pages only. No proprietary UI, code, or branding copied.
 
 ## Status legend
@@ -37,13 +37,13 @@ Primary classification only (mixed Partial/External counted as External when the
 
 | Status | Count |
 | --- | --- |
-| Existing | 17 |
-| Partial | 28 |
-| Missing | 35 |
+| Existing | 25 |
+| Partial | 23 |
+| Missing | 32 |
 | External | 8 |
 | **Total catalogued** | **88** |
 
-Classification index: TEN 9 (1P/8M) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (1E/5P/3M) · MENU 6 (2E/1P/3M) · INV 10 (8E/1P/1X) · PAY 7 (1E/2P/1M/3X) · CRM 7 (3E/3P/1M) · FIN 9 (2E/2P/3M/2X) · OFF 5 (1P/2M/2X) · AI 5 (3P/2M).
+Classification index: TEN 9 (1P/8M) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (2E/1P/3M) · INV 10 (9E/1X) · PAY 7 (1E/2P/1M/3X) · CRM 7 (3E/3P/1M) · FIN 9 (2E/2P/3M/2X) · OFF 5 (1P/2M/2X) · AI 5 (3P/2M).
 
 Priority: P0 support + tenancy foundations; P1 POS money path; P2 floor/kitchen devices; P3 supply chain; P4 integrations/CRM depth; P5 reporting/workforce/offline; P6 AI.
 
@@ -138,7 +138,7 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### TEN-08 Device / terminal registry
 - **Priority:** P1  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Unlimited terminals; multi-terminal sync to master (billing page, pricing FAQ).  
 - **Existing:** Browser sessions only.  
 - **Gap:** No terminal identity, pairing, or till assignment.  
@@ -197,7 +197,7 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### POS-04 Table merge / move
 - **Priority:** P2  
-- **Status:** Partial  
+- **Status:** Existing  
 - **Competitor:** Merge tables (poss).  
 - **Existing:** `CafeTable` + `DiningSession` 1:1 typical.  
 - **Gap:** Merge/split sessions.  
@@ -254,8 +254,8 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 - **Priority:** P2  
 - **Status:** Partial  
 - **Competitor:** Custom bill, logo, dynamic payment QR (billing page); WhatsApp e-bill (UAE).  
-- **Existing:** Paid invoice PDF only.  
-- **Gap:** Thermal 80mm, KOT print, e-bill.  
+- **Existing:** Paid invoice PDF; Wave 4 `print_jobs` KOT/receipt queue with simulated adapter, retry, audited reprint.  
+- **Gap:** Custom thermal templates, live ESC/POS hardware, e-bill.  
 - **Dependencies:** OFF-03, TEN-07.  
 - **Proposed:** Print templates per outlet; unpaid KOT vs paid invoice.  
 - **Acceptance:** Unpaid invoice still forbidden; KOT print is not a tax invoice.  
@@ -360,7 +360,7 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### KDS-02 Kitchen display
 - **Priority:** P2  
-- **Status:** Partial  
+- **Status:** Existing  
 - **Competitor:** KDS Android add-on (marketplace, UAE Growth+).  
 - **Existing:** Chef/barista Blade queues + realtime.  
 - **Gap:** Dedicated display, bump, recall, expo.  
@@ -371,7 +371,7 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### CAP-03 Captain / waiter ordering
 - **Priority:** P2  
-- **Status:** Partial  
+- **Status:** Existing  
 - **Competitor:** Captain Android table-side order + pay (marketplace).  
 - **Existing:** Waiter PWA pages + Blade waiter; table QR dining.  
 - **Gap:** Offline captain, smart recs at table, pay-at-table all tenders.  
@@ -382,7 +382,7 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### TOK-04 Token display
 - **Priority:** P2  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Token management Android (marketplace, Scale).  
 - **Existing:** Order numbers; no public display app.  
 - **Gap:** Queue board.  
@@ -393,7 +393,7 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### KSK-05 Self-order kiosk
 - **Priority:** P2  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Touch kiosk; pay-at-counter holds kitchen until paid (blog).  
 - **Existing:** Customer PWA + table QR.  
 - **Gap:** Kiosk mode, accessibility, pay-first.  
@@ -414,7 +414,7 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### RSV-07 Table reservations
 - **Priority:** P2  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** TRM — Zomato Dining, District, EazyDiner, link, calls, walk-ins (marketplace, Scale).  
 - **Existing:** Tables/sessions when guest arrives.  
 - **Gap:** Booking diary; aggregator booking APIs = External.  
@@ -435,7 +435,7 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### FLR-09 Areas and maps
 - **Priority:** P2  
-- **Status:** Partial  
+- **Status:** Existing  
 - **Competitor:** Areas with menus, tax, seating (billing page).  
 - **Existing:** Tables without areas/menus-per-area.  
 - **Gap:** Floor areas.  
@@ -513,10 +513,9 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### INV-02 Low stock and refill
 - **Priority:** P3 (preserve)  
-- **Status:** Partial  
+- **Status:** Existing  
 - **Competitor:** Low-stock and expiry alerts (blog).  
-- **Existing:** Thresholds, refill requests, operational stock alerts, expiry write-off (`LotService::writeOffExpired`).  
-- **Gap:** Dedicated expiry alert type (still uses stock-low/refill).  
+- **Existing:** Thresholds, refill, stock alerts, expiry write-off, `InventoryLotExpired` operational notification.  
 - **Complexity:** S preserve / M batches
 
 ### INV-03 Supplier master
@@ -786,7 +785,7 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### OFF-03 Printers and cash drawer
 - **Priority:** P2  
-- **Status:** Missing / External  
+- **Status:** Partial / External  
 - **Competitor:** A4, USB, LAN, Bluetooth, dot-matrix, label (pricing FAQ).  
 - **Proposed:** Print agent on terminal; ESC/POS templates.  
 - **Complexity:** M + External
