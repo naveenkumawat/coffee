@@ -54,8 +54,8 @@ class AddOnService implements AddOnServiceInterface
      */
     public function store(array $data): AddOn
     {
-        return DB::transaction(function () use ($data): AddOn {
-            $addOn = AddOn::query()->create([
+        $addOn = DB::transaction(function () use ($data): AddOn {
+            return AddOn::query()->create([
                 'name' => trim((string) $data['name']),
                 'slug' => $this->uniqueSlug((string) $data['name']),
                 'description' => filled($data['description'] ?? null) ? trim((string) $data['description']) : null,
@@ -64,11 +64,11 @@ class AddOnService implements AddOnServiceInterface
                 'is_active' => (bool) ($data['is_active'] ?? true),
                 'sort_order' => (int) ($data['sort_order'] ?? 10),
             ]);
-
-            $this->catalog->flushPublicCache(true);
-
-            return $addOn->fresh();
         });
+
+        $this->catalog->flushPublicCache(true);
+
+        return $addOn->fresh() ?? $addOn;
     }
 
     /**
@@ -83,7 +83,7 @@ class AddOnService implements AddOnServiceInterface
      */
     public function update(AddOn $addOn, array $data): AddOn
     {
-        return DB::transaction(function () use ($addOn, $data): AddOn {
+        $addOn = DB::transaction(function () use ($addOn, $data): AddOn {
             $name = trim((string) $data['name']);
             $payload = [
                 'name' => $name,
@@ -99,10 +99,12 @@ class AddOnService implements AddOnServiceInterface
 
             $addOn->fill($payload)->save();
 
-            $this->catalog->flushPublicCache(true);
-
-            return $addOn->fresh();
+            return $addOn;
         });
+
+        $this->catalog->flushPublicCache(true);
+
+        return $addOn->fresh() ?? $addOn;
     }
 
     public function syncImage(AddOn $addOn, ?UploadedFile $image, bool $remove): AddOn

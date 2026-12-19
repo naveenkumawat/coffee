@@ -37,6 +37,21 @@ class ProductAddOnPhaseC1Test extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_store_returns_persisted_add_on_after_catalog_flush(): void
+    {
+        $addOn = app(AddOnServiceInterface::class)->store([
+            'name' => 'Virtual Extra Foam',
+            'description' => 'TEST ONLY',
+            'default_price' => '5.00',
+            'is_active' => true,
+            'sort_order' => 40,
+        ]);
+
+        $this->assertNotNull($addOn->id);
+        $this->assertSame('Virtual Extra Foam', $addOn->fresh()->name);
+        $this->assertDatabaseHas('add_ons', ['id' => $addOn->id, 'name' => 'Virtual Extra Foam']);
+    }
+
     public function test_product_assignment_applies_price_override(): void
     {
         $variant = $this->makePurchasableVariant('80.00');
