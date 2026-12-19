@@ -41,6 +41,35 @@ Broadcast::channel('role.waiter', function (?User $user): bool {
     return $user?->role === UserRole::Waiter;
 }, ['guards' => ['web', 'admin']]);
 
+Broadcast::channel('tenant.{tenantId}.role.administrator', function (?User $user, int|string $tenantId): bool {
+    return $user?->role?->canAccessAdministratorPanel() === true
+        && (int) $user->tenant_id === (int) $tenantId;
+}, ['guards' => ['web', 'admin']]);
+
+Broadcast::channel('tenant.{tenantId}.role.operator', function (?User $user, int|string $tenantId): bool {
+    return $user?->role === UserRole::Operator && (int) $user->tenant_id === (int) $tenantId;
+}, ['guards' => ['web', 'admin']]);
+
+Broadcast::channel('tenant.{tenantId}.role.barista', function (?User $user, int|string $tenantId): bool {
+    return $user?->role === UserRole::Barista && (int) $user->tenant_id === (int) $tenantId;
+}, ['guards' => ['web', 'admin']]);
+
+Broadcast::channel('tenant.{tenantId}.role.chef', function (?User $user, int|string $tenantId): bool {
+    return $user?->role === UserRole::Chef && (int) $user->tenant_id === (int) $tenantId;
+}, ['guards' => ['web', 'admin']]);
+
+Broadcast::channel('tenant.{tenantId}.role.waiter', function (?User $user, int|string $tenantId): bool {
+    return $user?->role === UserRole::Waiter && (int) $user->tenant_id === (int) $tenantId;
+}, ['guards' => ['web', 'admin']]);
+
+Broadcast::channel('tenant.{tenantId}.ops', function (?User $user, int|string $tenantId): array|bool {
+    if ($user === null || $user->role === UserRole::Customer || (int) $user->tenant_id !== (int) $tenantId) {
+        return false;
+    }
+
+    return ['id' => (int) $user->id, 'role' => $user->role->value];
+}, ['guards' => ['web', 'admin']]);
+
 /**
  * R1.5 advisory staff presence (Echo PresenceChannel → presence-ops).
  * Customers denied. Payload is id + role label only — no profile secrets.

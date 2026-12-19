@@ -5,6 +5,7 @@ namespace App\Services\Menu;
 use App\Repositories\Menu\MenuCategoryRepositoryInterface;
 use App\Repositories\Menu\MenuItemRepositoryInterface;
 use App\Services\PublicCache\PublicCacheVersionServiceInterface;
+use App\Support\Tenant\TenantCache;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -22,7 +23,7 @@ class MenuCatalogService implements MenuCatalogServiceInterface
     public function publicCatalog(): Collection
     {
         return Cache::remember(
-            self::PUBLIC_MENU_CACHE_KEY,
+            TenantCache::key(self::PUBLIC_MENU_CACHE_KEY),
             now()->addMinutes((int) config('coffee.cache.menu_ttl', 15)),
             fn () => $this->categories->activeWithItems(),
         );
@@ -31,7 +32,7 @@ class MenuCatalogService implements MenuCatalogServiceInterface
     public function featuredItems(): Collection
     {
         return Cache::remember(
-            self::FEATURED_MENU_CACHE_KEY,
+            TenantCache::key(self::FEATURED_MENU_CACHE_KEY),
             now()->addMinutes((int) config('coffee.cache.menu_ttl', 15)),
             fn () => $this->items->featured(),
         );
@@ -39,8 +40,8 @@ class MenuCatalogService implements MenuCatalogServiceInterface
 
     public function flushPublicCache(): void
     {
-        Cache::forget(self::PUBLIC_MENU_CACHE_KEY);
-        Cache::forget(self::FEATURED_MENU_CACHE_KEY);
+        Cache::forget(TenantCache::key(self::PUBLIC_MENU_CACHE_KEY));
+        Cache::forget(TenantCache::key(self::FEATURED_MENU_CACHE_KEY));
         app(PublicCacheVersionServiceInterface::class)->bump('menu');
     }
 }

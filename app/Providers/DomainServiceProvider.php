@@ -138,13 +138,18 @@ use App\Services\Segment\SegmentService;
 use App\Services\Segment\SegmentServiceInterface;
 use App\Services\Social\SocialLinkService;
 use App\Services\Social\SocialLinkServiceInterface;
+use App\Services\Support\SupportTicketService;
+use App\Services\Support\SupportTicketServiceInterface;
 use App\Services\Tax\TaxCalculator;
 use App\Services\Tax\TaxCalculatorInterface;
+use App\Services\Tenant\TenantService;
+use App\Services\Tenant\TenantServiceInterface;
 use App\Services\User\UserService;
 use App\Services\User\UserServiceInterface;
 use App\Services\WebsiteSetting\WebsiteSettingService;
 use App\Services\WebsiteSetting\WebsiteSettingServiceInterface;
 use App\Services\WhatsApp\MetaWhatsAppCloudProvider;
+use App\Support\Tenant\TenantContext;
 use Illuminate\Support\ServiceProvider;
 
 class DomainServiceProvider extends ServiceProvider
@@ -225,5 +230,8 @@ class DomainServiceProvider extends ServiceProvider
         $this->app->bind(FinancialReportingServiceInterface::class, FinancialReportingService::class);
         $this->app->bind(InventoryProductReportingServiceInterface::class, InventoryProductReportingService::class);
         $this->app->bind(OperationalPerformanceReportingServiceInterface::class, OperationalPerformanceReportingService::class);
+        $this->app->singleton(TenantContext::class);
+        $this->app->bind(TenantServiceInterface::class, TenantService::class);
+        $this->app->bind(SupportTicketServiceInterface::class, SupportTicketService::class);
     }
 }

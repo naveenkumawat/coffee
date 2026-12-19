@@ -2,8 +2,10 @@
 
 use App\Http\Middleware\AddRequestContext;
 use App\Http\Middleware\AuthenticateBroadcastRequest;
+use App\Http\Middleware\EnsurePlatformAgent;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\ExposeSanctumCsrfToken;
+use App\Http\Middleware\ResolveTenantContext;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -68,11 +70,18 @@ return Application::configure(basePath: dirname(__DIR__))
                 return route('waiter.login');
             }
 
+            if (str_starts_with($routeName, 'platform.')) {
+                return route('platform.login');
+            }
+
             return route('administrator.login');
         });
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
+            'platform' => EnsurePlatformAgent::class,
         ]);
+        $middleware->appendToGroup('web', ResolveTenantContext::class);
+        $middleware->appendToGroup('api', ResolveTenantContext::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

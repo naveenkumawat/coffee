@@ -21,6 +21,10 @@ class OrderPolicy
 
     public function view(User $user, Order $order): bool
     {
+        if ((int) $user->tenant_id !== (int) $order->tenant_id) {
+            return false;
+        }
+
         return $user->canViewOrders()
             || ($user->hasRole('customer') && (int) $order->customer_id === (int) $user->getKey());
     }

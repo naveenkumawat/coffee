@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\V1\Customer\CustomerProductRatingController;
 use App\Http\Controllers\Api\V1\Customer\CustomerRecommendationController;
 use App\Http\Controllers\Api\V1\Customer\CustomerReferralController;
 use App\Http\Controllers\Api\V1\Customer\CustomerRewardController;
+use App\Http\Controllers\Api\V1\Customer\CustomerSupportController;
 use App\Http\Controllers\Api\V1\Home\HomeController;
 use App\Http\Controllers\Api\V1\Notification\OperationalNotificationController;
 use App\Http\Controllers\Api\V1\Realtime\RealtimePresenceController;
@@ -225,6 +226,14 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 ->name('payment-proof.upload');
             Route::get('/{order}/payment-proof', [CustomerOrderController::class, 'paymentProof'])->name('payment-proof.show');
             Route::get('/{order}/invoice', [CustomerOrderController::class, 'invoice'])->name('invoice.download');
+        });
+
+        Route::prefix('support')->name('support.')->group(function (): void {
+            Route::get('/articles', [CustomerSupportController::class, 'articles'])->name('articles.index');
+            Route::get('/tickets', [CustomerSupportController::class, 'index'])->name('tickets.index');
+            Route::post('/tickets', [CustomerSupportController::class, 'store'])->name('tickets.store');
+            Route::get('/tickets/{ticket}', [CustomerSupportController::class, 'show'])->name('tickets.show');
+            Route::post('/tickets/{ticket}/replies', [CustomerSupportController::class, 'reply'])->name('tickets.reply');
         });
 
         Route::get('/payment-methods', [CustomerPaymentController::class, 'methods'])->name('payment-methods.index');

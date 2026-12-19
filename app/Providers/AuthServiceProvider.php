@@ -33,6 +33,7 @@ use App\Models\ProductTag;
 use App\Models\Promotion;
 use App\Models\Recipe;
 use App\Models\SocialLink;
+use App\Models\SupportTicket;
 use App\Models\User;
 use App\Models\WebsiteSetting;
 use App\Policies\AddOnPolicy;
@@ -66,6 +67,7 @@ use App\Policies\ProductTagPolicy;
 use App\Policies\PromotionPolicy;
 use App\Policies\RecipePolicy;
 use App\Policies\SocialLinkPolicy;
+use App\Policies\SupportTicketPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\WebsiteSettingPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
@@ -107,10 +109,23 @@ class AuthServiceProvider extends ServiceProvider
         SocialLink::class => SocialLinkPolicy::class,
         User::class => UserPolicy::class,
         WebsiteSetting::class => WebsiteSettingPolicy::class,
+        SupportTicket::class => SupportTicketPolicy::class,
     ];
 
     public function boot(): void
     {
-        Gate::before(fn ($user, string $ability) => $user->hasRole('owner') ? true : null);
+        Gate::before(function ($user, string $ability, array $arguments = []) {
+            if (! $user instanceof User || ! $user->hasRole('owner')) {
+                return null;
+            }
+
+            foreach ($arguments as $argument) {
+                if (is_object($argument) && isset($argument->tenant_id) && (int) $argument->tenant_id !== (int) $user->tenant_id) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
     }
 }

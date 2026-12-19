@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\UserRole;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,6 +20,7 @@ class EnsureUserHasRole
         $user = $request->user('admin') ?? $request->user();
 
         abort_if(! $user, 401);
+        abort_unless($user instanceof User, 403);
 
         $allowedRoles = collect($roles)
             ->map(fn (string $role) => UserRole::from($role))

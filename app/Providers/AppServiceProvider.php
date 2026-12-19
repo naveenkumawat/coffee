@@ -18,13 +18,16 @@ use App\Observers\PublicCatalogCacheObserver;
 use App\Services\Cart\CartServiceInterface;
 use App\Services\Product\ProductCatalogServiceInterface;
 use App\Services\WebsiteSetting\WebsiteSettingServiceInterface;
+use App\Support\Tenant\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\DatabaseRefreshed;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -53,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureRateLimiting();
         $this->configurePublicCatalogCacheInvalidation();
+        $this->configureTenantQueueContext();
 
         Event::listen(DatabaseRefreshed::class, function (): void {
             app(ProductCatalogServiceInterface::class)->flushPublicCache();
@@ -153,6 +157,23 @@ class AppServiceProvider extends ServiceProvider
                 ?? ($visitor !== '' ? 'visitor:'.$visitor : $request->ip());
 
             return Limit::perMinute($limit)->by((string) $key);
+        });
+    }
+
+    protected function configureTenantQueueContext(): void
+    {
+        Queue::createPayloadUsing(function (): array {
+            return [
+                'tenantId' => app(TenantContext::class)->id(),
+                'outletId' => app(TenantContext::class)->outletId(),
+            ];
+        });
+
+        Event::listen(JobProcessing::class, function (JobProcessing $event): void {
+            $payload = $event->job->payload();
+            $tenantId = isset($payload['tenantId']) ? (int) $payload['tenantId'] : null;
+            $outletId = isset($payload['outletId']) ? (int) $payload['outletId'] : null;
+            app(TenantContext::class)->set($tenantId ?: app(TenantContext::class)->defaultId(), $outletId ?: null);
         });
     }
 }

@@ -12,6 +12,7 @@ use App\Http\Controllers\Operator\OperationalPerformanceOverviewController;
 use App\Http\Controllers\Operator\OrderController;
 use App\Http\Controllers\Operator\PreparationController;
 use App\Http\Controllers\Operator\ReconciliationController;
+use App\Http\Controllers\Operator\SupportTicketController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -78,6 +79,9 @@ Route::middleware(['auth:admin', 'role:operator'])->group(function (): void {
         ->name('notifications.read-all');
     Route::post('/notifications/{notification}/read', [StaffNotificationController::class, 'markRead'])
         ->name('notifications.read');
+    Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
+    Route::get('/support/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');
+    Route::post('/support/{ticket}/reply', [SupportTicketController::class, 'reply'])->name('support.reply');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
         ->defaults('panel', 'operator')
         ->name('logout');

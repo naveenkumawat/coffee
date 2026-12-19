@@ -1,0 +1,93 @@
+# Implementation backlog V2 (88 features, dependency order)
+
+Reuse existing modules. No duplicate engines. Wave 1–2 **frozen** below. Later waves not scheduled until Wave 2 gates pass.
+
+Legend: E Existing · P Partial · M Missing · X External. Effort S/M/L/XL.
+
+## Frozen Wave 1 (P0) — **done** on `feature/v2-wave1-tenancy`
+
+Evidence: `WAVE_1_VALIDATION_REPORT.md`. PHPUnit **944 passed, 1 skipped**.
+
+| Order | ID | Status | Reuse | Depends | Effort |
+| --- | --- | --- | --- | --- | --- |
+| 1 | TEN-01 | **Done** | — | D1 | L |
+| 2 | TEN-05 | **Done (kernel)** | Eloquent scopes, policies | TEN-01 | XL start |
+| 3 | TEN-06 | **Done** | — | D4 | M |
+| 4 | SUP-07 | **Done** | `CmsFaqItem`, `DocumentationCatalog` | TEN-01 | M |
+| 5 | SUP-01 | **Done** | notify/events pattern | TEN-05, SUP-07 | L |
+| 6 | SUP-02 | **Done** | same SupportTicketService | SUP-01 | M |
+| 7 | SUP-03 | **Done** | same engine, platform guard | TEN-06, SUP-01 | L |
+| 8 | SUP-04 | **Done** | Blade internal layout | SUP-03 | L |
+| 9 | SUP-09 | **Done** | private disk (payment proofs) | SUP-01 | M |
+| 10 | SUP-10 | **Done** | Order/PaymentAttempt FKs | SUP-01 | S |
+| 11 | SUP-05 | **Done** | outlet TZ on SLA clocks | SUP-01, D5 | M |
+| 12 | SUP-06 | **Done** | `EscalateSupportTicketJob` | SUP-05 | M |
+| 13 | SUP-08 | **Done** | scoped reporting via TenantScope | SUP-01 | S |
+
+**Out of Wave 1:** POS, refunds, entitlements PSP, aggregators, offline.
+
+## Frozen Wave 2 (P1 money + outlets)
+
+| Order | ID | Status | Reuse | Depends | Effort |
+| --- | --- | --- | --- | --- | --- |
+| 14 | TEN-02 | M | `CafeTable` stays outlet-scoped | TEN-01 | L |
+| 15 | TEN-07 | P | `TaxCalculator`, website GSTIN | TEN-02, F-009 owner | M |
+| 16 | TEN-04 | M | flags; **no** live billing (D2) | TEN-01 | M |
+| 17 | TEN-08 | M | sessions today | TEN-02 | M |
+| 18 | POS-11 | P | `UserRole` + policies | D3, TEN-05 | M |
+| 19 | FIN-09 | P | `OrderStatusHistory` | POS-11 | M |
+| 20 | POS-02 | M | enable cashier surface | POS-11, TEN-08 | M |
+| 21 | POS-01 | P | `OrderService`, operator order UX | POS-02 | L |
+| 22 | POS-08 | P | `PromotionService` | POS-01 | S |
+| 23 | PAY-01 | E | keep catalog/eligibility | — | S preserve |
+| 24 | POS-03 / PAY-07 | M | `PaymentService` + attempts | PAY-01, POS-01 | L |
+| 25 | POS-05 | M | compensating attempts; closes F-011 | POS-03, FIN-09 | L |
+| 26 | POS-06 | P | cancel/round cancel | POS-11, KOT-01 | M |
+| 27 | POS-07 | P | `FinancialReportingService` | POS-02 | M |
+| 28 | POS-10 | M | dining session locks, Reverb | TEN-08 | L |
+| 29 | PAY-02 | P/X | existing gateway manager, **env-off** | D2/KYC later | M code / X live |
+| 30 | AI-03 | P | `OrderSecurityService` | POS-05, POS-10 | M |
+
+PAY-02 **code paths only**; live credentials out of freeze.
+
+## Preserve (no rewrite; scope when tables gain tenant_id)
+
+| ID | Status | Module |
+| --- | --- | --- |
+| KOT-01 | E | `OrderPreparation` |
+| MENU-01 | E | Product catalog |
+| MENU-06 | E | Recipe costing |
+| INV-01 | E | consume-on-accept |
+| INV-02 | P | refill — extend Wave 4 |
+| CRM-02 | E | loyalty ledger |
+| CRM-03 | E | referrals/campaigns |
+| CRM-07 | E | recommendations |
+| FIN-01 | E | financial reports |
+| FIN-02 | E | inventory/ops reports |
+| OFF-05 | P | PWA shell |
+
+## Wave 3 (not frozen start)
+
+CAP-03, KDS-02, TOK-04, KSK-05, FLR-09, POS-04, POS-09, OFF-03(X), RSV-07 first-party, DDS-06, WCD-08, TEN-03.
+
+## Wave 4
+
+MENU-02, MENU-03, MENU-04, MENU-05, INV-03–09.
+
+## Wave 5 (X gated)
+
+PAY-03, PAY-04, PAY-05, PAY-06, CRM-01, CRM-04, CRM-05, CRM-06, FIN-05, FIN-06, RSV-07 partners.
+
+## Wave 6–7
+
+TEN-09, FIN-03, FIN-04, FIN-07, FIN-08, OFF-01, OFF-02, OFF-04, AI-01, AI-02, AI-05, INV-10(X).
+
+## Count check
+
+Wave1 13 + Wave2 17 (POS-03/PAY-07 counted once as row 24) + preserve 11 + later:  
+TEN 9, SUP 10, POS 11, floor 9, MENU 6, INV 10, PAY 7, CRM 7, FIN 9, OFF 5, AI 5 = 88.  
+PAY-07 listed with POS-03 (same work).
+
+## Wave 1–2 non-goals
+
+Marketplace, aggregators, offline node, print agent, IRP, Tally, kiosk hardware, AI assistant, inventing QR/GSTIN/prices, merging PR #2.

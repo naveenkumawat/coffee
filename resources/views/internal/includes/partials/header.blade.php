@@ -2,12 +2,13 @@
     use App\Enums\UserRole;
     use Illuminate\Support\Str;
 
-    $user = auth('admin')->user();
+    $user = $panel === 'platform' ? auth('platform')->user() : auth('admin')->user();
     $panelName = match ($panel) {
         'administrator' => 'Administrator',
         'operator' => 'Operator',
         'chef' => 'Chef',
         'waiter' => 'Waiter',
+        'platform' => 'Platform',
         default => 'Barista',
     };
     $dashboardRoute = match ($panel) {
@@ -15,6 +16,7 @@
         'operator' => route('operator.dashboard'),
         'chef' => route('chef.dashboard'),
         'waiter' => route('waiter.dashboard'),
+        'platform' => route('platform.dashboard'),
         default => route('barista.dashboard'),
     };
     $logoutRoute = match ($panel) {
@@ -22,6 +24,7 @@
         'operator' => route('operator.logout'),
         'chef' => route('chef.logout'),
         'waiter' => route('waiter.logout'),
+        'platform' => route('platform.logout'),
         default => route('barista.logout'),
     };
     $notificationsReadAllRoute = match ($panel) {

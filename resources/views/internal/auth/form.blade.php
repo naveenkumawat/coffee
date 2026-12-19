@@ -24,6 +24,12 @@
             'description' => 'Waiters manage tables, dining sessions, rounds, and bill handoff.',
             'route' => route('waiter.login.store'),
         ],
+        'platform' => [
+            'title' => 'Platform sign in',
+            'eyebrow' => 'Merchant support',
+            'description' => 'Platform agents onboard tenants and work merchant tickets.',
+            'route' => route('platform.login.store'),
+        ],
         default => [
             'title' => 'Barista sign in',
             'eyebrow' => 'Bar preparation panel',

@@ -35,6 +35,8 @@ use App\Http\Controllers\Administrator\RecipeController;
 use App\Http\Controllers\Administrator\RecommendationAnalyticsController;
 use App\Http\Controllers\Administrator\ReferralController;
 use App\Http\Controllers\Administrator\SocialLinkController;
+use App\Http\Controllers\Administrator\SupportTicketController;
+use App\Http\Controllers\Administrator\TenantSettingsController;
 use App\Http\Controllers\Administrator\UserController;
 use App\Http\Controllers\Administrator\WebsiteSettingController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -283,6 +285,15 @@ Route::middleware(['auth:admin', 'role:owner,manager'])->group(function (): void
     Route::delete('cafe-schedule/closures/{cafe_closure}', [CafeScheduleController::class, 'destroyClosure'])->name('cafe-schedule.closures.destroy');
     Route::post('cafe-schedule/close-ordering', [CafeScheduleController::class, 'closeOrdering'])->name('cafe-schedule.close');
     Route::post('cafe-schedule/reopen-ordering', [CafeScheduleController::class, 'reopenOrdering'])->name('cafe-schedule.reopen');
+
+    Route::get('support', [SupportTicketController::class, 'index'])->name('support.index');
+    Route::post('support', [SupportTicketController::class, 'store'])->name('support.store');
+    Route::get('support/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');
+    Route::post('support/{ticket}/reply', [SupportTicketController::class, 'reply'])->name('support.reply');
+    Route::post('support/{ticket}/resolve', [SupportTicketController::class, 'resolve'])->name('support.resolve');
+    Route::get('tenant', [TenantSettingsController::class, 'edit'])->name('tenant.edit');
+    Route::put('tenant', [TenantSettingsController::class, 'update'])->name('tenant.update');
+    Route::post('outlets', [TenantSettingsController::class, 'storeOutlet'])->name('outlets.store');
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
         ->defaults('panel', 'administrator')

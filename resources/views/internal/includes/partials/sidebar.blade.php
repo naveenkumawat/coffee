@@ -1,10 +1,11 @@
 @php
-    $user = auth('admin')->user();
+    $user = $panel === 'platform' ? auth('platform')->user() : auth('admin')->user();
     $dashboardRoute = match ($panel) {
         'administrator' => route('administrator.dashboard'),
         'operator' => route('operator.dashboard'),
         'chef' => route('chef.dashboard'),
         'waiter' => route('waiter.dashboard'),
+        'platform' => route('platform.dashboard'),
         default => route('barista.dashboard'),
     };
 
@@ -15,6 +16,8 @@
                 'items' => [
                     ['label' => 'Analytics', 'route' => 'administrator.dashboard', 'pattern' => 'administrator.dashboard*', 'icon' => 'ki-chart-line'],
                     ['label' => 'Documentation', 'route' => 'administrator.documentation.index', 'pattern' => 'administrator.documentation.*', 'icon' => 'ki-book'],
+                    ['label' => 'Support', 'route' => 'administrator.support.index', 'pattern' => 'administrator.support.*', 'icon' => 'ki-message-text-2'],
+                    ['label' => 'Tenant', 'route' => 'administrator.tenant.edit', 'pattern' => 'administrator.tenant.*', 'icon' => 'ki-shop'],
                 ],
             ],
             [
@@ -124,6 +127,7 @@
                 'items' => [
                     ['label' => 'Overview', 'route' => 'operator.dashboard', 'pattern' => 'operator.dashboard*', 'icon' => 'ki-chart-line'],
                     ['label' => 'Documentation', 'route' => 'operator.documentation.index', 'pattern' => 'operator.documentation.*', 'icon' => 'ki-book'],
+                    ['label' => 'Support', 'route' => 'operator.support.index', 'pattern' => 'operator.support.*', 'icon' => 'ki-message-text-2'],
                 ],
             ],
             [
@@ -202,6 +206,16 @@
                 'items' => [
                     ['label' => 'Overview', 'route' => 'barista.inventory.index', 'pattern' => 'barista.inventory.*', 'icon' => 'ki-abstract-41'],
                     ['label' => 'Refill Requests', 'route' => 'barista.refill-requests.index', 'pattern' => 'barista.refill-requests.*', 'icon' => 'ki-delivery-3'],
+                ],
+            ],
+        ],
+        'platform' => [
+            [
+                'heading' => 'Platform',
+                'items' => [
+                    ['label' => 'Overview', 'route' => 'platform.dashboard', 'pattern' => 'platform.dashboard*', 'icon' => 'ki-chart-line'],
+                    ['label' => 'Tenants', 'route' => 'platform.tenants.index', 'pattern' => 'platform.tenants.*', 'icon' => 'ki-shop'],
+                    ['label' => 'Merchant support', 'route' => 'platform.support.index', 'pattern' => 'platform.support.*', 'icon' => 'ki-message-text-2'],
                 ],
             ],
         ],

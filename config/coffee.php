@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'tenancy' => [
+        'default_id' => (int) env('COFFEE_DEFAULT_TENANT_ID', 1),
+        'header' => env('COFFEE_TENANT_HEADER', 'X-Coffee-Tenant'),
+        'outlet_header' => env('COFFEE_OUTLET_HEADER', 'X-Coffee-Outlet'),
+    ],
     'cache' => [
         'menu_ttl' => env('COFFEE_MENU_CACHE_TTL', 15),
     ],
