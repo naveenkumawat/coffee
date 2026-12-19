@@ -41,6 +41,7 @@ use App\Support\AddOnConfiguration;
 use App\Transfers\Order\OrderStatusTransitionTransferInterface;
 use App\Transfers\Order\OrderTransferInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -68,328 +69,340 @@ class OrderService implements OrderServiceInterface
 
     public function store(User $actor, OrderTransferInterface $data): Order
     {
-        return DB::transaction(function () use ($actor, $data): Order {
-            $customerId = $data->getCustomerId();
-            $customer = null;
+        try {
+            return DB::transaction(function () use ($actor, $data): Order {
+                $customerId = $data->getCustomerId();
+                $customer = null;
 
-            if ($customerId !== null) {
-                $customer = $this->orders->findActiveCustomer($customerId);
+                if ($customerId !== null) {
+                    $customer = $this->orders->findActiveCustomer($customerId);
 
-                if (! $customer) {
+                    if (! $customer) {
+                        throw ValidationException::withMessages([
+                            'customer_id' => 'Only active customer accounts can be linked to an order.',
+                        ]);
+                    }
+                }
+
+                $preparedItems = $this->prepareItems($data->getItems());
+
+                if ($preparedItems === []) {
                     throw ValidationException::withMessages([
-                        'customer_id' => 'Only active customer accounts can be linked to an order.',
+                        'items' => 'At least one order item is required.',
                     ]);
                 }
-            }
 
-            $preparedItems = $this->prepareItems($data->getItems());
+                $subtotal = $this->sumLineSubtotals($preparedItems);
 
-            if ($preparedItems === []) {
-                throw ValidationException::withMessages([
-                    'items' => 'At least one order item is required.',
+                $fulfilmentMethod = OrderFulfilmentMethod::tryFrom((string) ($data->getFulfilmentMethod() ?: OrderFulfilmentMethod::Takeaway->value))
+                    ?? OrderFulfilmentMethod::Takeaway;
+
+                $pricedItems = array_map(static fn (array $item): array => [
+                    'product_id' => isset($item['product_id']) ? (int) $item['product_id'] : null,
+                    'product_variant_id' => isset($item['product_variant_id']) ? (int) $item['product_variant_id'] : null,
+                    'product_category_id' => isset($item['product_category_id']) ? (int) $item['product_category_id'] : null,
+                    'quantity' => (int) $item['quantity'],
+                    'unit_price' => (string) $item['unit_price'],
+                    'line_subtotal' => (string) $item['line_subtotal'],
+                    'base_unit_price' => (string) ($item['base_unit_price'] ?? $item['unit_price']),
+                    'base_line_subtotal' => (string) ($item['base_line_subtotal'] ?? $item['line_subtotal']),
+                    'addon_line_subtotal' => (string) ($item['addon_line_subtotal'] ?? '0.00'),
+                    'add_ons' => array_map(static function (array $addOn) use ($item): array {
+                        $qty = (int) ($item['quantity'] ?? 1);
+
+                        return [
+                            'add_on_id' => isset($addOn['add_on_id']) ? (int) $addOn['add_on_id'] : null,
+                            'line_subtotal' => bcmul((string) ($addOn['line_total'] ?? '0'), (string) $qty, 2),
+                        ];
+                    }, is_array($item['add_ons'] ?? null) ? $item['add_ons'] : []),
+                ], $preparedItems);
+
+                $freeDrinkBenefit = '0.00';
+                $freeDrinkOriginal = '0.00';
+                $referralCouponDiscount = '0.00';
+                $freeDrinkResolved = null;
+                $lockedFreeDrink = null;
+                $lockedCoupon = null;
+                $itemsForPromotions = $pricedItems;
+
+                if ($customer instanceof User && $data->getReferralFreeDrinkRewardId() !== null && $data->getReferralCouponRewardId() !== null) {
+                    throw ValidationException::withMessages([
+                        'reward_id' => 'Only one referral reward can be used per order.',
+                    ]);
+                }
+
+                if ($customer instanceof User && $data->getReferralFreeDrinkRewardId() !== null) {
+                    $lockedFreeDrink = CustomerReward::query()
+                        ->whereKey($data->getReferralFreeDrinkRewardId())
+                        ->where('user_id', $customer->getKey())
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($lockedFreeDrink === null) {
+                        throw ValidationException::withMessages([
+                            'reward_id' => 'That reward is not available.',
+                        ]);
+                    }
+
+                    $this->referrals->assertRewardUsable($lockedFreeDrink);
+                    $freeDrinkResolved = $this->referrals->resolveFreeDrinkBenefit($lockedFreeDrink, $pricedItems);
+
+                    if ($freeDrinkResolved === null) {
+                        throw ValidationException::withMessages([
+                            'reward_id' => 'Add the free drink item to your cart before applying this reward.',
+                        ]);
+                    }
+
+                    $freeDrinkBenefit = $freeDrinkResolved['benefit'];
+                    $freeDrinkOriginal = $freeDrinkResolved['original_amount'];
+                    $itemsForPromotions = $this->reduceItemsByFreeDrink($pricedItems, $freeDrinkResolved);
+                }
+
+                if ($customer instanceof User && $data->getReferralCouponRewardId() !== null) {
+                    $lockedCoupon = CustomerReward::query()
+                        ->whereKey($data->getReferralCouponRewardId())
+                        ->where('user_id', $customer->getKey())
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($lockedCoupon === null) {
+                        throw ValidationException::withMessages([
+                            'referral_coupon' => 'That referral reward code is not valid.',
+                        ]);
+                    }
+
+                    $this->referrals->assertRewardUsable($lockedCoupon);
+                    $afterFreeDrink = bcsub($subtotal, $freeDrinkOriginal, 2);
+                    if (bccomp($afterFreeDrink, '0', 2) < 0) {
+                        $afterFreeDrink = '0.00';
+                    }
+                    $referralCouponDiscount = $this->referrals->resolveCouponBenefit($lockedCoupon, $afterFreeDrink);
+
+                    if (bccomp($referralCouponDiscount, '0', 2) <= 0) {
+                        throw ValidationException::withMessages([
+                            'referral_coupon' => 'Your cart does not meet the minimum for this reward.',
+                        ]);
+                    }
+                }
+
+                $promotionResult = $this->promotions->assertAndEvaluateForCheckout([
+                    'customer' => $customer,
+                    'fulfilment' => $fulfilmentMethod,
+                    'promo_code' => $data->getPromoCode(),
+                    'items' => $itemsForPromotions,
                 ]);
-            }
 
-            $subtotal = $this->sumLineSubtotals($preparedItems);
+                $promoDiscount = $promotionResult['discount_total'];
+                // discount_total includes promo + referral coupon; free drink benefit is separate (does not reduce GST basis)
+                $discountTotal = bcadd($promoDiscount, $referralCouponDiscount, 2);
 
-            $fulfilmentMethod = OrderFulfilmentMethod::tryFrom((string) ($data->getFulfilmentMethod() ?: OrderFulfilmentMethod::Takeaway->value))
-                ?? OrderFulfilmentMethod::Takeaway;
+                $gstBasisBeforeLoyalty = bcsub($subtotal, $discountTotal, 2);
+                if (bccomp($gstBasisBeforeLoyalty, '0', 2) < 0) {
+                    $gstBasisBeforeLoyalty = '0.00';
+                }
 
-            $pricedItems = array_map(static fn (array $item): array => [
-                'product_id' => isset($item['product_id']) ? (int) $item['product_id'] : null,
-                'product_variant_id' => isset($item['product_variant_id']) ? (int) $item['product_variant_id'] : null,
-                'product_category_id' => isset($item['product_category_id']) ? (int) $item['product_category_id'] : null,
-                'quantity' => (int) $item['quantity'],
-                'unit_price' => (string) $item['unit_price'],
-                'line_subtotal' => (string) $item['line_subtotal'],
-                'base_unit_price' => (string) ($item['base_unit_price'] ?? $item['unit_price']),
-                'base_line_subtotal' => (string) ($item['base_line_subtotal'] ?? $item['line_subtotal']),
-                'addon_line_subtotal' => (string) ($item['addon_line_subtotal'] ?? '0.00'),
-                'add_ons' => array_map(static function (array $addOn) use ($item): array {
-                    $qty = (int) ($item['quantity'] ?? 1);
+                $loyaltyDiscount = '0.00';
+                $loyaltySnapshot = null;
+                $loyaltyRewardId = null;
+                $loyaltyPointsCost = null;
 
-                    return [
-                        'add_on_id' => isset($addOn['add_on_id']) ? (int) $addOn['add_on_id'] : null,
-                        'line_subtotal' => bcmul((string) ($addOn['line_total'] ?? '0'), (string) $qty, 2),
-                    ];
-                }, is_array($item['add_ons'] ?? null) ? $item['add_ons'] : []),
-            ], $preparedItems);
+                if ($customer instanceof User && $data->getLoyaltyRewardId() !== null) {
+                    $reward = LoyaltyReward::query()
+                        ->with(['products', 'productCategories', 'addOns'])
+                        ->find($data->getLoyaltyRewardId());
 
-            $freeDrinkBenefit = '0.00';
-            $freeDrinkOriginal = '0.00';
-            $referralCouponDiscount = '0.00';
-            $freeDrinkResolved = null;
-            $lockedFreeDrink = null;
-            $lockedCoupon = null;
-            $itemsForPromotions = $pricedItems;
+                    if ($reward === null) {
+                        throw ValidationException::withMessages([
+                            'loyalty_reward_id' => 'That loyalty reward is not available.',
+                        ]);
+                    }
 
-            if ($customer instanceof User && $data->getReferralFreeDrinkRewardId() !== null && $data->getReferralCouponRewardId() !== null) {
-                throw ValidationException::withMessages([
-                    'reward_id' => 'Only one referral reward can be used per order.',
+                    $loyaltyEvaluation = $this->loyaltyRewards->assertAndEvaluateForCheckout(
+                        $reward,
+                        $customer,
+                        $gstBasisBeforeLoyalty,
+                        $pricedItems,
+                        bccomp($promoDiscount, '0', 2) > 0,
+                    );
+
+                    $loyaltyDiscount = $loyaltyEvaluation['discount_amount'];
+                    $loyaltySnapshot = $loyaltyEvaluation['snapshot'];
+                    $loyaltyRewardId = (int) $reward->getKey();
+                    $loyaltyPointsCost = (int) $loyaltyEvaluation['points_cost'];
+                }
+
+                $gstBasis = bcsub($gstBasisBeforeLoyalty, $loyaltyDiscount, 2);
+                if (bccomp($gstBasis, '0', 2) < 0) {
+                    $gstBasis = '0.00';
+                }
+
+                $payable = bcsub($gstBasis, $freeDrinkBenefit, 2);
+                if (bccomp($payable, '0', 2) < 0) {
+                    $payable = '0.00';
+                }
+
+                $tax = $this->taxCalculator->calculateForPayableAndGstBasis($payable, $gstBasis);
+                $deliveryFeeAmount = null;
+                $totalAmount = $this->taxCalculator->payableTotal($tax, $deliveryFeeAmount);
+                $placedAt = now();
+                $dailySequence = $this->orders->nextDailySequenceForDate(Carbon::instance($placedAt));
+
+                $paymentMethod = PaymentMethod::Manual;
+                if ($customer instanceof User) {
+                    $paymentMethod = $this->paymentEligibility->assertAllowed(
+                        $customer,
+                        $fulfilmentMethod,
+                        $data->getPaymentMethod() ?: PaymentMethod::Manual->apiKey(),
+                    );
+                }
+
+                $cafeTableId = null;
+                $tableNameSnapshot = null;
+
+                if ($fulfilmentMethod === OrderFulfilmentMethod::DineIn) {
+                    if (! $this->websiteSettings->dineInEnabled()) {
+                        throw ValidationException::withMessages([
+                            'fulfilment_method' => 'Dine-in ordering is not available.',
+                        ]);
+                    }
+
+                    $tableId = $data->getCafeTableId();
+                    $table = $tableId !== null ? $this->cafeTables->findActiveById($tableId) : null;
+
+                    if ($table === null) {
+                        throw ValidationException::withMessages([
+                            'cafe_table_id' => 'Select a valid active table for dine-in.',
+                        ]);
+                    }
+
+                    $cafeTableId = (int) $table->getKey();
+                    $tableNameSnapshot = $table->snapshotLabel();
+                }
+
+                $order = $this->orders->create([
+                    'order_number' => $this->formatOrderNumber(Carbon::instance($placedAt), $dailySequence),
+                    'order_date' => $placedAt->toDateString(),
+                    'daily_sequence' => $dailySequence,
+                    'customer_id' => $customerId,
+                    'customer_name' => $data->getCustomerName() ?: $customer?->name,
+                    'customer_email' => $data->getCustomerEmail() ?: $customer?->email,
+                    'customer_phone' => $data->getCustomerPhone() ?: $customer?->phone,
+                    'pickup_name' => $fulfilmentMethod === OrderFulfilmentMethod::Takeaway
+                        ? ($data->getPickupName() ?: $data->getCustomerName() ?: $customer?->name)
+                        : null,
+                    'pickup_phone' => $fulfilmentMethod === OrderFulfilmentMethod::Takeaway
+                        ? ($data->getPickupPhone() ?: $data->getCustomerPhone() ?: $customer?->phone)
+                        : null,
+                    'assigned_barista_id' => null,
+                    'checkout_token' => $data->getCheckoutToken(),
+                    'status' => OrderStatus::PendingPayment->value,
+                    'subtotal' => $subtotal,
+                    'discount_total' => $discountTotal,
+                    'loyalty_reward_id' => $loyaltyRewardId,
+                    'loyalty_reward_name_snapshot' => is_array($loyaltySnapshot) ? ($loyaltySnapshot['name'] ?? null) : null,
+                    'loyalty_reward_type_snapshot' => is_array($loyaltySnapshot) ? ($loyaltySnapshot['reward_type'] ?? null) : null,
+                    'loyalty_reward_points_cost_snapshot' => $loyaltyPointsCost,
+                    'loyalty_discount_amount' => $loyaltyDiscount,
+                    'loyalty_reward_description_snapshot' => is_array($loyaltySnapshot) ? ($loyaltySnapshot['description'] ?? null) : null,
+                    'loyalty_reward_snapshot' => $loyaltySnapshot,
+                    'tax_enabled_snapshot' => $tax->enabled,
+                    'tax_label_snapshot' => $tax->enabled ? $tax->label : null,
+                    'tax_percent_snapshot' => $tax->enabled ? $tax->percent : null,
+                    'tax_inclusive_snapshot' => $tax->enabled ? $tax->inclusive : false,
+                    'taxable_amount' => $tax->taxableAmount,
+                    'tax_amount' => $tax->taxAmount,
+                    'total_amount' => $totalAmount,
+                    'customer_notes' => $data->getCustomerNotes(),
+                    'pickup_notes' => $fulfilmentMethod === OrderFulfilmentMethod::Takeaway ? $data->getPickupNotes() : null,
+                    'fulfilment_method' => $fulfilmentMethod->value,
+                    'cafe_table_id' => $cafeTableId,
+                    'table_name_snapshot' => $tableNameSnapshot,
+                    'delivery_address' => $fulfilmentMethod === OrderFulfilmentMethod::Delivery ? $data->getDeliveryAddress() : null,
+                    'delivery_phone' => $fulfilmentMethod === OrderFulfilmentMethod::Delivery ? $data->getDeliveryPhone() : null,
+                    'delivery_contact_name' => $fulfilmentMethod === OrderFulfilmentMethod::Delivery ? $data->getDeliveryContactName() : null,
+                    'delivery_notes' => $fulfilmentMethod === OrderFulfilmentMethod::Delivery
+                        ? ($data->getDeliveryNotes() ?: $data->getPickupNotes())
+                        : null,
+                    'delivery_provider' => null,
+                    'delivery_fee_amount' => null,
+                    'delivery_tracking_reference' => null,
+                    'payment_method' => $paymentMethod->value,
+                    'payment_status' => PaymentStatus::Pending->value,
+                    'placed_at' => $placedAt,
+                    'payment_expires_at' => in_array($fulfilmentMethod, [
+                        OrderFulfilmentMethod::Takeaway,
+                        OrderFulfilmentMethod::Delivery,
+                    ], true)
+                        ? Carbon::instance($placedAt)->addMinutes(
+                            max(1, (int) config('coffee.orders.pending_payment_expiry_minutes', 120)),
+                        )
+                        : null,
                 ]);
-            }
 
-            if ($customer instanceof User && $data->getReferralFreeDrinkRewardId() !== null) {
-                $lockedFreeDrink = CustomerReward::query()
-                    ->whereKey($data->getReferralFreeDrinkRewardId())
-                    ->where('user_id', $customer->getKey())
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($lockedFreeDrink === null) {
-                    throw ValidationException::withMessages([
-                        'reward_id' => 'That reward is not available.',
-                    ]);
-                }
-
-                $this->referrals->assertRewardUsable($lockedFreeDrink);
-                $freeDrinkResolved = $this->referrals->resolveFreeDrinkBenefit($lockedFreeDrink, $pricedItems);
-
-                if ($freeDrinkResolved === null) {
-                    throw ValidationException::withMessages([
-                        'reward_id' => 'Add the free drink item to your cart before applying this reward.',
-                    ]);
-                }
-
-                $freeDrinkBenefit = $freeDrinkResolved['benefit'];
-                $freeDrinkOriginal = $freeDrinkResolved['original_amount'];
-                $itemsForPromotions = $this->reduceItemsByFreeDrink($pricedItems, $freeDrinkResolved);
-            }
-
-            if ($customer instanceof User && $data->getReferralCouponRewardId() !== null) {
-                $lockedCoupon = CustomerReward::query()
-                    ->whereKey($data->getReferralCouponRewardId())
-                    ->where('user_id', $customer->getKey())
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($lockedCoupon === null) {
-                    throw ValidationException::withMessages([
-                        'referral_coupon' => 'That referral reward code is not valid.',
-                    ]);
-                }
-
-                $this->referrals->assertRewardUsable($lockedCoupon);
-                $afterFreeDrink = bcsub($subtotal, $freeDrinkOriginal, 2);
-                if (bccomp($afterFreeDrink, '0', 2) < 0) {
-                    $afterFreeDrink = '0.00';
-                }
-                $referralCouponDiscount = $this->referrals->resolveCouponBenefit($lockedCoupon, $afterFreeDrink);
-
-                if (bccomp($referralCouponDiscount, '0', 2) <= 0) {
-                    throw ValidationException::withMessages([
-                        'referral_coupon' => 'Your cart does not meet the minimum for this reward.',
-                    ]);
-                }
-            }
-
-            $promotionResult = $this->promotions->assertAndEvaluateForCheckout([
-                'customer' => $customer,
-                'fulfilment' => $fulfilmentMethod,
-                'promo_code' => $data->getPromoCode(),
-                'items' => $itemsForPromotions,
-            ]);
-
-            $promoDiscount = $promotionResult['discount_total'];
-            // discount_total includes promo + referral coupon; free drink benefit is separate (does not reduce GST basis)
-            $discountTotal = bcadd($promoDiscount, $referralCouponDiscount, 2);
-
-            $gstBasisBeforeLoyalty = bcsub($subtotal, $discountTotal, 2);
-            if (bccomp($gstBasisBeforeLoyalty, '0', 2) < 0) {
-                $gstBasisBeforeLoyalty = '0.00';
-            }
-
-            $loyaltyDiscount = '0.00';
-            $loyaltySnapshot = null;
-            $loyaltyRewardId = null;
-            $loyaltyPointsCost = null;
-
-            if ($customer instanceof User && $data->getLoyaltyRewardId() !== null) {
-                $reward = LoyaltyReward::query()
-                    ->with(['products', 'productCategories', 'addOns'])
-                    ->find($data->getLoyaltyRewardId());
-
-                if ($reward === null) {
-                    throw ValidationException::withMessages([
-                        'loyalty_reward_id' => 'That loyalty reward is not available.',
-                    ]);
-                }
-
-                $loyaltyEvaluation = $this->loyaltyRewards->assertAndEvaluateForCheckout(
-                    $reward,
-                    $customer,
-                    $gstBasisBeforeLoyalty,
-                    $pricedItems,
-                    bccomp($promoDiscount, '0', 2) > 0,
+                $this->orders->createItems($order, array_map(static fn (array $item): array => [
+                    'product_id' => $item['product_id'] ?? null,
+                    'product_variant_id' => $item['product_variant_id'] ?? null,
+                    'recipe_id' => $item['recipe_id'] ?? null,
+                    'preparation_station' => $item['preparation_station'] ?? null,
+                    'product_name' => $item['product_name'],
+                    'variant_name' => $item['variant_name'],
+                    'customer_ingredient_summary' => $item['customer_ingredient_summary'] ?? null,
+                    'unit_price' => $item['unit_price'],
+                    'quantity' => $item['quantity'],
+                    'line_subtotal' => $item['line_subtotal'],
+                    'attribution' => $item['attribution'] ?? null,
+                    'add_ons' => $item['add_ons'] ?? [],
+                ], $preparedItems));
+                $this->persistOrderPromotions($order, $promotionResult['discounts']);
+                $this->persistAndRedeemRewards(
+                    $order,
+                    $lockedFreeDrink,
+                    $freeDrinkResolved,
+                    $lockedCoupon,
+                    $referralCouponDiscount,
                 );
 
-                $loyaltyDiscount = $loyaltyEvaluation['discount_amount'];
-                $loyaltySnapshot = $loyaltyEvaluation['snapshot'];
-                $loyaltyRewardId = (int) $reward->getKey();
-                $loyaltyPointsCost = (int) $loyaltyEvaluation['points_cost'];
-            }
+                if ($loyaltyRewardId !== null && $loyaltyPointsCost !== null && $loyaltySnapshot !== null) {
+                    $redeemResult = $this->loyalty->redeemForOrder($order, $loyaltyPointsCost, $loyaltySnapshot);
 
-            $gstBasis = bcsub($gstBasisBeforeLoyalty, $loyaltyDiscount, 2);
-            if (bccomp($gstBasis, '0', 2) < 0) {
-                $gstBasis = '0.00';
-            }
-
-            $payable = bcsub($gstBasis, $freeDrinkBenefit, 2);
-            if (bccomp($payable, '0', 2) < 0) {
-                $payable = '0.00';
-            }
-
-            $tax = $this->taxCalculator->calculateForPayableAndGstBasis($payable, $gstBasis);
-            $deliveryFeeAmount = null;
-            $totalAmount = $this->taxCalculator->payableTotal($tax, $deliveryFeeAmount);
-            $placedAt = now();
-            $dailySequence = $this->orders->nextDailySequenceForDate(Carbon::instance($placedAt));
-
-            $paymentMethod = PaymentMethod::Manual;
-            if ($customer instanceof User) {
-                $paymentMethod = $this->paymentEligibility->assertAllowed(
-                    $customer,
-                    $fulfilmentMethod,
-                    $data->getPaymentMethod() ?: PaymentMethod::Manual->apiKey(),
-                );
-            }
-
-            $cafeTableId = null;
-            $tableNameSnapshot = null;
-
-            if ($fulfilmentMethod === OrderFulfilmentMethod::DineIn) {
-                if (! $this->websiteSettings->dineInEnabled()) {
-                    throw ValidationException::withMessages([
-                        'fulfilment_method' => 'Dine-in ordering is not available.',
-                    ]);
+                    if (! $redeemResult['redeemed']) {
+                        throw ValidationException::withMessages([
+                            'loyalty_reward_id' => 'Unable to redeem loyalty points for this reward. Please try again.',
+                        ]);
+                    }
                 }
 
-                $tableId = $data->getCafeTableId();
-                $table = $tableId !== null ? $this->cafeTables->findActiveById($tableId) : null;
+                $this->orders->createStatusHistory($order, [
+                    'from_status' => null,
+                    'to_status' => OrderStatus::PendingPayment->value,
+                    'changed_by' => $actor->getKey(),
+                    'notes' => 'Order created.',
+                ]);
 
-                if ($table === null) {
-                    throw ValidationException::withMessages([
-                        'cafe_table_id' => 'Select a valid active table for dine-in.',
-                    ]);
-                }
+                $order = $order->fresh([
+                    'customer',
+                    'assignedBarista',
+                    'items.recipe.lines.ingredient.brand',
+                    'promotions',
+                    'rewardRedemptions',
+                    'statusHistory.changedBy',
+                ]);
 
-                $cafeTableId = (int) $table->getKey();
-                $tableNameSnapshot = $table->snapshotLabel();
-            }
+                OrderPlaced::dispatch($order);
 
-            $order = $this->orders->create([
-                'order_number' => $this->formatOrderNumber(Carbon::instance($placedAt), $dailySequence),
-                'order_date' => $placedAt->toDateString(),
-                'daily_sequence' => $dailySequence,
-                'customer_id' => $customerId,
-                'customer_name' => $data->getCustomerName() ?: $customer?->name,
-                'customer_email' => $data->getCustomerEmail() ?: $customer?->email,
-                'customer_phone' => $data->getCustomerPhone() ?: $customer?->phone,
-                'pickup_name' => $fulfilmentMethod === OrderFulfilmentMethod::Takeaway
-                    ? ($data->getPickupName() ?: $data->getCustomerName() ?: $customer?->name)
-                    : null,
-                'pickup_phone' => $fulfilmentMethod === OrderFulfilmentMethod::Takeaway
-                    ? ($data->getPickupPhone() ?: $data->getCustomerPhone() ?: $customer?->phone)
-                    : null,
-                'assigned_barista_id' => null,
-                'checkout_token' => $data->getCheckoutToken(),
-                'status' => OrderStatus::PendingPayment->value,
-                'subtotal' => $subtotal,
-                'discount_total' => $discountTotal,
-                'loyalty_reward_id' => $loyaltyRewardId,
-                'loyalty_reward_name_snapshot' => is_array($loyaltySnapshot) ? ($loyaltySnapshot['name'] ?? null) : null,
-                'loyalty_reward_type_snapshot' => is_array($loyaltySnapshot) ? ($loyaltySnapshot['reward_type'] ?? null) : null,
-                'loyalty_reward_points_cost_snapshot' => $loyaltyPointsCost,
-                'loyalty_discount_amount' => $loyaltyDiscount,
-                'loyalty_reward_description_snapshot' => is_array($loyaltySnapshot) ? ($loyaltySnapshot['description'] ?? null) : null,
-                'loyalty_reward_snapshot' => $loyaltySnapshot,
-                'tax_enabled_snapshot' => $tax->enabled,
-                'tax_label_snapshot' => $tax->enabled ? $tax->label : null,
-                'tax_percent_snapshot' => $tax->enabled ? $tax->percent : null,
-                'tax_inclusive_snapshot' => $tax->enabled ? $tax->inclusive : false,
-                'taxable_amount' => $tax->taxableAmount,
-                'tax_amount' => $tax->taxAmount,
-                'total_amount' => $totalAmount,
-                'customer_notes' => $data->getCustomerNotes(),
-                'pickup_notes' => $fulfilmentMethod === OrderFulfilmentMethod::Takeaway ? $data->getPickupNotes() : null,
-                'fulfilment_method' => $fulfilmentMethod->value,
-                'cafe_table_id' => $cafeTableId,
-                'table_name_snapshot' => $tableNameSnapshot,
-                'delivery_address' => $fulfilmentMethod === OrderFulfilmentMethod::Delivery ? $data->getDeliveryAddress() : null,
-                'delivery_phone' => $fulfilmentMethod === OrderFulfilmentMethod::Delivery ? $data->getDeliveryPhone() : null,
-                'delivery_contact_name' => $fulfilmentMethod === OrderFulfilmentMethod::Delivery ? $data->getDeliveryContactName() : null,
-                'delivery_notes' => $fulfilmentMethod === OrderFulfilmentMethod::Delivery
-                    ? ($data->getDeliveryNotes() ?: $data->getPickupNotes())
-                    : null,
-                'delivery_provider' => null,
-                'delivery_fee_amount' => null,
-                'delivery_tracking_reference' => null,
-                'payment_method' => $paymentMethod->value,
-                'payment_status' => PaymentStatus::Pending->value,
-                'placed_at' => $placedAt,
-                'payment_expires_at' => in_array($fulfilmentMethod, [
-                    OrderFulfilmentMethod::Takeaway,
-                    OrderFulfilmentMethod::Delivery,
-                ], true)
-                    ? Carbon::instance($placedAt)->addMinutes(
-                        max(1, (int) config('coffee.orders.pending_payment_expiry_minutes', 120)),
-                    )
-                    : null,
-            ]);
-
-            $this->orders->createItems($order, array_map(static fn (array $item): array => [
-                'product_id' => $item['product_id'] ?? null,
-                'product_variant_id' => $item['product_variant_id'] ?? null,
-                'recipe_id' => $item['recipe_id'] ?? null,
-                'preparation_station' => $item['preparation_station'] ?? null,
-                'product_name' => $item['product_name'],
-                'variant_name' => $item['variant_name'],
-                'customer_ingredient_summary' => $item['customer_ingredient_summary'] ?? null,
-                'unit_price' => $item['unit_price'],
-                'quantity' => $item['quantity'],
-                'line_subtotal' => $item['line_subtotal'],
-                'attribution' => $item['attribution'] ?? null,
-                'add_ons' => $item['add_ons'] ?? [],
-            ], $preparedItems));
-            $this->persistOrderPromotions($order, $promotionResult['discounts']);
-            $this->persistAndRedeemRewards(
-                $order,
-                $lockedFreeDrink,
-                $freeDrinkResolved,
-                $lockedCoupon,
-                $referralCouponDiscount,
-            );
-
-            if ($loyaltyRewardId !== null && $loyaltyPointsCost !== null && $loyaltySnapshot !== null) {
-                $redeemResult = $this->loyalty->redeemForOrder($order, $loyaltyPointsCost, $loyaltySnapshot);
-
-                if (! $redeemResult['redeemed']) {
-                    throw ValidationException::withMessages([
-                        'loyalty_reward_id' => 'Unable to redeem loyalty points for this reward. Please try again.',
-                    ]);
+                return $order;
+            }, 5);
+        } catch (QueryException $exception) {
+            $token = $data->getCheckoutToken();
+            if ($token && $this->isDuplicateCheckoutToken($exception)) {
+                $existing = $this->orders->findByCheckoutToken($token);
+                if ($existing instanceof Order) {
+                    return $existing;
                 }
             }
 
-            $this->orders->createStatusHistory($order, [
-                'from_status' => null,
-                'to_status' => OrderStatus::PendingPayment->value,
-                'changed_by' => $actor->getKey(),
-                'notes' => 'Order created.',
-            ]);
-
-            $order = $order->fresh([
-                'customer',
-                'assignedBarista',
-                'items.recipe.lines.ingredient.brand',
-                'promotions',
-                'rewardRedemptions',
-                'statusHistory.changedBy',
-            ]);
-
-            OrderPlaced::dispatch($order);
-
-            return $order;
-        });
+            throw $exception;
+        }
     }
 
     public function transition(Order $order, User $actor, OrderStatusTransitionTransferInterface $data): Order
@@ -507,7 +520,7 @@ class OrderService implements OrderServiceInterface
                         $attributes['payment_received_by_id'] = $actor->getKey();
                     }
                 } else {
-                    return $this->confirmManualUpiPayment($locked, $actor);
+                    return $this->confirmManualUpiPayment($locked, $actor, $data->getNotes());
                 }
             }
 
@@ -1001,7 +1014,7 @@ class OrderService implements OrderServiceInterface
         });
     }
 
-    public function confirmManualUpiPayment(Order $order, User $actor): Order
+    public function confirmManualUpiPayment(Order $order, User $actor, ?string $notes = null): Order
     {
         if (! $actor->canManageOrders() && ! $actor->canOperateOrders()) {
             throw ValidationException::withMessages([
@@ -1009,7 +1022,7 @@ class OrderService implements OrderServiceInterface
             ]);
         }
 
-        return DB::transaction(function () use ($order, $actor): Order {
+        return DB::transaction(function () use ($order, $actor, $notes): Order {
             /** @var Order $locked */
             $locked = Order::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
 
@@ -1079,13 +1092,16 @@ class OrderService implements OrderServiceInterface
             }
 
             $locked = $this->orders->update($locked, $attributes);
+            $historyNotes = filled($notes)
+                ? $notes
+                : 'Manual UPI Transaction ID verified.';
 
             if ($currentStatus === OrderStatus::PendingPayment) {
                 $this->orders->createStatusHistory($locked, [
                     'from_status' => OrderStatus::PendingPayment->value,
                     'to_status' => OrderStatus::PaymentConfirmed->value,
                     'changed_by' => $actor->getKey(),
-                    'notes' => 'Manual UPI Transaction ID verified.',
+                    'notes' => $historyNotes,
                 ]);
             }
 
@@ -1104,7 +1120,7 @@ class OrderService implements OrderServiceInterface
                     $locked,
                     OrderStatus::PendingPayment,
                     OrderStatus::PaymentConfirmed,
-                    'Manual UPI Transaction ID verified.',
+                    $historyNotes,
                 );
             }
 
@@ -1579,7 +1595,7 @@ class OrderService implements OrderServiceInterface
             OrderPlaced::dispatch($order);
 
             return $order;
-        });
+        }, 5);
     }
 
     protected function prepareItems(array $items): array
@@ -1852,5 +1868,13 @@ class OrderService implements OrderServiceInterface
     protected function formatOrderNumber(Carbon $placedAt, int $dailySequence): string
     {
         return sprintf('CC-%s-%s', $placedAt->format('dmy'), str_pad((string) $dailySequence, 4, '0', STR_PAD_LEFT));
+    }
+
+    protected function isDuplicateCheckoutToken(QueryException $exception): bool
+    {
+        $sqlState = (string) ($exception->errorInfo[0] ?? '');
+
+        return $sqlState === '23000'
+            && str_contains($exception->getMessage(), 'orders_checkout_token_unique');
     }
 }

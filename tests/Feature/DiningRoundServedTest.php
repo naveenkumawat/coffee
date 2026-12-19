@@ -216,11 +216,11 @@ class DiningRoundServedTest extends TestCase
         $round2 = $session->orders->sortBy('dining_round_number')->last();
         $this->assertNotNull($round1?->served_at);
         $this->assertNull($round2?->served_at);
-        $this->assertSame(OrderStatus::Pending, $round2?->status);
+        $this->assertSame(OrderStatus::Accepted, $round2?->status);
 
         $tables = $this->getJson(route('api.v1.waiter.tables.index'))->assertOk()->json('data');
         $row = collect($tables)->firstWhere('id', $session->cafe_table_id);
-        $this->assertSame('active', $row['display_state']);
+        $this->assertSame('preparing', $row['display_state']);
 
         app(DiningSessionServiceInterface::class)->acceptRound($session->fresh(), $round2->fresh(), $waiter);
         $tables = $this->getJson(route('api.v1.waiter.tables.index'))->assertOk()->json('data');

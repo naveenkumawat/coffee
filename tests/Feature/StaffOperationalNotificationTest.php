@@ -24,6 +24,8 @@ use App\Services\Notification\StaffNotificationDispatcherInterface;
 use App\Services\Order\OrderServiceInterface;
 use App\Transfers\Order\OrderStatusTransitionTransfer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\ChannelManager;
+use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -216,6 +218,22 @@ class StaffOperationalNotificationTest extends TestCase
 
         Notification::assertSentTo($admin, StaffOperationalNotification::class);
         Notification::assertNotSentTo($operator, StaffOperationalNotification::class);
+    }
+
+    public function test_email_channel_maps_to_laravel_mail_driver(): void
+    {
+        $admin = User::factory()->owner()->create();
+        $customer = User::factory()->customer()->create();
+        $order = $this->makeOrder($customer, OrderFulfilmentMethod::Takeaway);
+
+        $notification = new StaffOperationalNotification(
+            StaffNotificationType::OrderPlaced,
+            new StaffNotificationContext($order),
+            [StaffNotificationChannel::Database->value, StaffNotificationChannel::Email->value],
+        );
+
+        $this->assertSame(['database', 'mail'], $notification->via($admin));
+        $this->assertInstanceOf(MailChannel::class, app(ChannelManager::class)->driver('email'));
     }
 
     public function test_staff_can_mark_one_and_all_notifications_read(): void

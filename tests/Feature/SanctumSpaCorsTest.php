@@ -63,4 +63,32 @@ class SanctumSpaCorsTest extends TestCase
         $login->assertOk();
         $login->assertJsonPath('data.email', $customer->email);
     }
+
+    public function test_preview_pwa_origin_receives_cors_credentials_in_testing(): void
+    {
+        $origin = 'http://localhost:4174';
+
+        $this->assertContains($origin, config('cors.allowed_origins'));
+        $this->assertContains('localhost:4174', config('sanctum.stateful'));
+        $this->assertNotContains('*', config('cors.allowed_origins'));
+
+        $this
+            ->withHeader('Origin', $origin)
+            ->withHeader('Accept', 'application/json')
+            ->get('/sanctum/csrf-cookie')
+            ->assertNoContent()
+            ->assertHeader('Access-Control-Allow-Origin', $origin)
+            ->assertHeader('Access-Control-Allow-Credentials', 'true');
+    }
+
+    public function test_unlisted_origin_does_not_receive_allow_origin(): void
+    {
+        $response = $this
+            ->withHeader('Origin', 'https://evil.example')
+            ->withHeader('Accept', 'application/json')
+            ->get('/sanctum/csrf-cookie');
+
+        $this->assertNotSame('https://evil.example', $response->headers->get('Access-Control-Allow-Origin'));
+        $this->assertNotSame('*', $response->headers->get('Access-Control-Allow-Origin'));
+    }
 }

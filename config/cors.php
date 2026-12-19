@@ -1,9 +1,8 @@
 <?php
 
-$allowedOrigins = array_values(array_filter(array_map(
-    static fn (string $origin): string => trim($origin),
-    explode(',', (string) env('CORS_ALLOWED_ORIGINS', 'http://localhost:4173,http://127.0.0.1:4173'))
-)));
+use App\Support\Http\SpaAllowedOrigins;
+
+$allowedOrigins = SpaAllowedOrigins::cors();
 
 return [
     'paths' => ['api/*', 'sanctum/csrf-cookie'],

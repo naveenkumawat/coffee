@@ -21,6 +21,8 @@ use App\Services\WebsiteSetting\WebsiteSettingServiceInterface;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\DatabaseRefreshed;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\ChannelManager;
+use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
@@ -43,6 +45,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::useTailwind();
+
+        // Staff notification logs store channel "email"; Laravel's mail driver is "mail".
+        $this->app->make(ChannelManager::class)->extend('email', function ($app) {
+            return $app->make(MailChannel::class);
+        });
 
         $this->configureRateLimiting();
         $this->configurePublicCatalogCacheInvalidation();

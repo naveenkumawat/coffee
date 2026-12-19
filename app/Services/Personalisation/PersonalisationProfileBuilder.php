@@ -29,7 +29,8 @@ class PersonalisationProfileBuilder
      */
     public function build(Collection $events, Collection $orders, ?CarbonInterface $now = null): array
     {
-        $now = Carbon::parse($now ?? now());
+        $timezone = (string) config('coffee.timezone', 'Asia/Kolkata');
+        $now = Carbon::parse($now ?? now())->timezone($timezone);
         $config = $this->config();
         $weights = $config['weights'];
         $halfLife = max(0.1, (float) $config['recency_half_life_days']);
@@ -56,8 +57,6 @@ class PersonalisationProfileBuilder
         $recentCategories = [];
         $lastActivity = null;
         $evidenceSignals = 0;
-
-        $timezone = (string) config('coffee.timezone', 'Asia/Kolkata');
 
         foreach ($events as $event) {
             $type = $event->event_type instanceof BehaviourEventType

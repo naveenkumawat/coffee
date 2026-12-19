@@ -54,7 +54,10 @@ return new class extends Migration
                     ['product_variant_id', 'product_add_on_id', 'ingredient_id'],
                     'variant_add_on_recipe_unique',
                 );
-                $table->index(['product_variant_id', 'product_add_on_id']);
+                $table->index(
+                    ['product_variant_id', 'product_add_on_id'],
+                    'variant_add_on_recipe_lookup_idx',
+                );
             });
         }
     }

@@ -35,12 +35,19 @@ class StaffOperationalNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return array_values(array_intersect(
+        $channels = array_values(array_intersect(
             $this->channels,
             [
                 StaffNotificationChannel::Database->value,
                 StaffNotificationChannel::Email->value,
             ],
+        ));
+
+        return array_values(array_map(
+            fn (string $channel): string => $channel === StaffNotificationChannel::Email->value
+                ? 'mail'
+                : $channel,
+            $channels,
         ));
     }
 

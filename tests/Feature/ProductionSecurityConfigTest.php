@@ -17,6 +17,7 @@ class ProductionSecurityConfigTest extends TestCase
     {
         $this->assertTrue((bool) config('cors.supports_credentials'));
         $this->assertNotContains('*', config('cors.allowed_origins'));
+        $this->assertContains('http://localhost:4174', config('cors.allowed_origins'));
         $this->assertContains('api/*', config('cors.paths'));
         $this->assertContains('sanctum/csrf-cookie', config('cors.paths'));
     }
@@ -30,6 +31,8 @@ class ProductionSecurityConfigTest extends TestCase
         $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        $this->assertTrue($response->headers->has('Content-Security-Policy'));
+        $this->assertStringContainsString("default-src 'self'", (string) $response->headers->get('Content-Security-Policy'));
         $this->assertFalse($response->headers->has('Strict-Transport-Security'));
     }
 

@@ -21,7 +21,7 @@ return new class extends Migration
             $table->timestamp('failed_at')->nullable();
             $table->timestamps();
 
-            $table->unique(['unique_key', 'user_id', 'channel']);
+            $table->unique(['unique_key', 'user_id', 'channel'], 'staff_notif_logs_key_user_channel_uq');
             $table->index(['order_id', 'type']);
             $table->index(['user_id', 'type']);
         });

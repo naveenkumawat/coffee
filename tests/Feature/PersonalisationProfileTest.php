@@ -170,6 +170,7 @@ class PersonalisationProfileTest extends TestCase
         $product = $this->makeProduct('Band Drink');
 
         $morning = Carbon::create(2026, 6, 15, 9, 0, 0, 'Asia/Kolkata');
+        $this->travelTo($morning->copy()->addHours(3));
         $this->createCompletedOrder(
             $customer,
             $product,

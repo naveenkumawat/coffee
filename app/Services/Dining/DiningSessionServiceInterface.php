@@ -43,6 +43,10 @@ interface DiningSessionServiceInterface
 
     public function clearDrafts(DiningSession $session): void;
 
+    /**
+     * Place a dining round from drafts. Waiter/operator/owner/manager actors auto-accept
+     * (F2 consumption + station tickets). Customer self-order stays Pending until acceptRound.
+     */
     public function placeRound(DiningSession $session, User $actor, ?string $customerNotes = null): Order;
 
     /**
