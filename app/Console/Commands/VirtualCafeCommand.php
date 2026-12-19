@@ -2,8 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\PromotionDiscountType;
+use App\Enums\PromotionFulfilmentScope;
+use App\Enums\PromotionType;
 use App\Enums\UserRole;
 use App\Enums\WebsiteSettingKey;
+use App\Models\Promotion;
 use App\Models\User;
 use App\Models\WebsiteSetting;
 use App\Support\VirtualCafe\VirtualCafeDatabase;
@@ -44,8 +48,17 @@ class VirtualCafeCommand extends Command
     private function setup(VirtualCafeDatabase $virtualCafe, string $database): int
     {
         $this->info('Resetting isolated database '.$database);
-        $virtualCafe->setupFresh($database);
-        $this->configureDemoPayments($virtualCafe->qrPath());
+
+        try {
+            $virtualCafe->setupFresh($database);
+            $this->configureDemoPayments($virtualCafe->qrPath());
+            $this->configureIsolatedPricingFixtures();
+        } catch (\Throwable $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
+
         $this->info('Seeded virtual café. TEST ONLY QR at local disk '.$virtualCafe->qrPath());
         $this->line('Simulate: php artisan coffee:virtual-cafe simulate');
         $this->line('Cleanup: php artisan coffee:virtual-cafe cleanup');
@@ -78,7 +91,15 @@ class VirtualCafeCommand extends Command
     private function cleanup(VirtualCafeDatabase $virtualCafe, string $database): int
     {
         $virtualCafe->removeTestOnlyQr();
-        $virtualCafe->dropDatabase($database);
+
+        try {
+            $virtualCafe->dropDatabase($database);
+        } catch (\Throwable $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
+
         $this->info('Dropped '.$database.' and isolated TEST ONLY QR file.');
 
         return self::SUCCESS;
@@ -126,6 +147,51 @@ class VirtualCafeCommand extends Command
     }
 
     /**
+     * Isolated catalogue uses demo rupee-scale automatic offers on ~₹2–10 items, which
+     * wipe payable amounts. Production promotion engine is unchanged; only this DB is adjusted.
+     */
+    private function configureIsolatedPricingFixtures(): void
+    {
+        Promotion::query()
+            ->where('type', PromotionType::Automatic)
+            ->update(['is_active' => false]);
+
+        Promotion::query()->where('code', 'WELCOME20')->update([
+            'is_active' => true,
+            'first_order_only' => true,
+            'starts_at' => null,
+            'ends_at' => null,
+        ]);
+
+        Promotion::query()->where('code', 'DEMODEL50')->update([
+            'is_active' => true,
+            'discount_type' => PromotionDiscountType::Fixed,
+            'discount_value' => 2,
+            'fulfilment_scope' => PromotionFulfilmentScope::Delivery,
+        ]);
+
+        Promotion::query()->updateOrCreate(
+            ['code' => 'VIRTUALZERO'],
+            [
+                'name' => '[Virtual Café] Legitimate zero payable',
+                'description' => 'Isolated 100% coupon for an explicit zero-value scenario only.',
+                'type' => PromotionType::Coupon,
+                'discount_type' => PromotionDiscountType::Percentage,
+                'discount_value' => 100,
+                'is_active' => true,
+                'stackable' => false,
+                'applies_to_all_products' => true,
+                'applies_to_all_customers' => true,
+                'first_order_only' => false,
+                'fulfilment_scope' => PromotionFulfilmentScope::Any,
+                'priority' => 90,
+                'customer_message' => 'VIRTUALZERO applied (isolated fixture).',
+                'internal_note' => 'Not a production offer.',
+            ],
+        );
+    }
+
+    /**
      * @return array<string, string>
      */
     private function isolatedProcessEnv(string $database): array
@@ -142,8 +208,12 @@ class VirtualCafeCommand extends Command
             $env['PATH'] = $path;
         }
 
+        unset($env['DB_URL'], $env['DATABASE_URL']);
+
         $env['VIRTUAL_CAFE_RUN'] = '1';
         $env['VIRTUAL_CAFE_DATABASE'] = $database;
+        $env['DB_CONNECTION'] = 'mysql';
+        $env['DB_DATABASE'] = $database;
         $env['APP_ENV'] = 'testing';
         $env['CACHE_STORE'] = 'array';
         $env['QUEUE_CONNECTION'] = 'sync';

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use PDO;
 use RuntimeException;
+use Throwable;
 
 final class VirtualCafeDatabase
 {
@@ -15,6 +16,8 @@ final class VirtualCafeDatabase
     public const MARKER_DIR = 'virtual-cafe';
 
     public const QR_PATH = 'virtual-cafe/test-only-qr.png';
+
+    public const OWNERSHIP_TABLE = 'virtual_cafe_ownership';
 
     /**
      * @var list<string>
@@ -26,6 +29,11 @@ final class VirtualCafeDatabase
         'information_schema',
         'performance_schema',
     ];
+
+    /**
+     * @var list<string>
+     */
+    private const DATABASE_URL_KEYS = ['DB_URL', 'DATABASE_URL'];
 
     public function defaultName(): string
     {
@@ -61,12 +69,53 @@ final class VirtualCafeDatabase
         }
     }
 
+    public function clearDatabaseUrlOverrides(): void
+    {
+        foreach (self::DATABASE_URL_KEYS as $key) {
+            putenv($key);
+            unset($_ENV[$key], $_SERVER[$key]);
+        }
+
+        config([
+            'database.connections.mysql.url' => null,
+            'database.connections.sqlite.url' => null,
+        ]);
+    }
+
+    /**
+     * Existing schemas without an ownership marker must not be dropped, even with the permitted prefix.
+     */
+    public function mayDropExistingSchema(bool $exists, int $tableCount, bool $hasOwnershipMarker): void
+    {
+        if (! $exists || $tableCount === 0) {
+            return;
+        }
+
+        if ($hasOwnershipMarker) {
+            return;
+        }
+
+        throw new RuntimeException(
+            'Refusing to drop existing unowned schema even though the name uses the coffee_virtual_ prefix.',
+        );
+    }
+
+    public function ownershipToken(string $database): string
+    {
+        $this->assertDatabaseName($database);
+
+        return hash('sha256', 'virtual-cafe-owned:'.$database);
+    }
+
     public function setupFresh(string $database): void
     {
         $this->assertSafeEnvironment();
         $this->assertDatabaseName($database);
+        $this->clearDatabaseUrlOverrides();
+        $this->assertDisposableDrop($database);
         $this->dropDatabase($database);
         $this->createDatabase($database);
+        $this->markOwned($database);
         $this->connect($database);
         $this->migrateAndSeed();
         $this->installTestOnlyQr();
@@ -86,6 +135,7 @@ final class VirtualCafeDatabase
     {
         $this->assertSafeEnvironment();
         $this->assertDatabaseName($database);
+        $this->assertDisposableDrop($database);
         $this->rootPdo()->exec('DROP DATABASE IF EXISTS `'.$database.'`');
     }
 
@@ -93,9 +143,11 @@ final class VirtualCafeDatabase
     {
         $this->assertSafeEnvironment();
         $this->assertDatabaseName($database);
+        $this->clearDatabaseUrlOverrides();
 
         config([
             'database.default' => 'mysql',
+            'database.connections.mysql.url' => null,
             'database.connections.mysql.database' => $database,
             'cache.default' => 'array',
             'queue.default' => 'sync',
@@ -106,12 +158,32 @@ final class VirtualCafeDatabase
         DB::purge('mysql');
         DB::reconnect('mysql');
         DB::setDefaultConnection('mysql');
+        $this->verifyConnectedSchema($database);
+    }
+
+    public function verifyConnectedSchema(string $database): void
+    {
+        $row = DB::connection('mysql')->selectOne('select database() as name');
+        $actual = is_object($row) ? (string) ($row->name ?? '') : '';
+
+        if ($actual !== $database) {
+            throw new RuntimeException(
+                'Connected schema `'.$actual.'` does not match isolated `'.$database.'`.',
+            );
+        }
     }
 
     public function migrateAndSeed(): void
     {
-        Artisan::call('migrate', ['--force' => true, '--database' => 'mysql', '--no-interaction' => true]);
-        Artisan::call('db:seed', ['--force' => true, '--no-interaction' => true]);
+        $migrate = Artisan::call('migrate', ['--force' => true, '--database' => 'mysql', '--no-interaction' => true]);
+        if ($migrate !== 0) {
+            throw new RuntimeException('Virtual café migrate failed: '.Artisan::output());
+        }
+
+        $seed = Artisan::call('db:seed', ['--force' => true, '--no-interaction' => true]);
+        if ($seed !== 0) {
+            throw new RuntimeException('Virtual café db:seed failed: '.Artisan::output());
+        }
     }
 
     public function installTestOnlyQr(): string
@@ -124,7 +196,6 @@ final class VirtualCafeDatabase
     public function removeTestOnlyQr(): void
     {
         Storage::disk('local')->delete(self::QR_PATH);
-        Storage::disk('public')->delete('website/virtual-cafe-test-only-qr.png');
     }
 
     /**
@@ -163,6 +234,70 @@ final class VirtualCafeDatabase
         )->fetchColumn();
 
         return $count === 1;
+    }
+
+    public function tableCount(string $database): int
+    {
+        $this->assertDatabaseName($database);
+        $pdo = $this->rootPdo();
+
+        return (int) $pdo->query(
+            'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='.$pdo->quote($database),
+        )->fetchColumn();
+    }
+
+    public function hasOwnershipMarker(string $database): bool
+    {
+        if (! $this->schemaExists($database)) {
+            return false;
+        }
+
+        $pdo = $this->rootPdo();
+        $quoted = $pdo->quote($database);
+        $hasTable = (int) $pdo->query(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema={$quoted} AND table_name=".$pdo->quote(self::OWNERSHIP_TABLE),
+        )->fetchColumn();
+
+        if ($hasTable !== 1) {
+            return false;
+        }
+
+        try {
+            $token = (string) $pdo->query(
+                'SELECT token FROM `'.$database.'`.`'.self::OWNERSHIP_TABLE.'` LIMIT 1',
+            )->fetchColumn();
+        } catch (Throwable) {
+            return false;
+        }
+
+        return hash_equals($this->ownershipToken($database), $token);
+    }
+
+    public function markOwned(string $database): void
+    {
+        $this->assertDatabaseName($database);
+        $pdo = $this->rootPdo();
+        $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS `'.$database.'`.`'.self::OWNERSHIP_TABLE.'` (
+                `token` varchar(64) not null primary key,
+                `created_at` timestamp null
+            )',
+        );
+        $statement = $pdo->prepare(
+            'INSERT INTO `'.$database.'`.`'.self::OWNERSHIP_TABLE.'` (`token`, `created_at`) VALUES (?, NOW())
+             ON DUPLICATE KEY UPDATE `token` = VALUES(`token`)',
+        );
+        $statement->execute([$this->ownershipToken($database)]);
+    }
+
+    public function assertDisposableDrop(string $database): void
+    {
+        $this->assertDatabaseName($database);
+        $this->mayDropExistingSchema(
+            $this->schemaExists($database),
+            $this->schemaExists($database) ? $this->tableCount($database) : 0,
+            $this->hasOwnershipMarker($database),
+        );
     }
 
     private function testOnlyQrPng(): string

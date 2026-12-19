@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\DiningSessionStatus;
 use App\Enums\InventoryTransactionType;
+use App\Enums\OrderFulfilmentMethod;
 use App\Enums\OrderPreparationStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
@@ -71,7 +72,6 @@ class VirtualCafeSimulationTest extends TestCase
         $espresso = $this->variantNamed('Espresso');
         $latte = $this->variantNamed('Cafe Latte');
         $omelette = $this->variantNamed('Masala Omelette');
-        $addOn = AddOn::query()->where('is_active', true)->first();
 
         $this->runScenario('SC-01', 'Takeaway cash complete cycle', function () use ($admin, $barista, $espresso): void {
             $buyer = $this->makeCustomer();
@@ -91,7 +91,7 @@ class VirtualCafeSimulationTest extends TestCase
                 ->assertSessionHasNoErrors();
             $this->assertSame(OrderStatus::Accepted->value, $order->fresh()->status->value);
             $this->finishPreparations($barista, User::query()->where('email', 'chef@coffee.local')->firstOrFail(), $order->fresh('preparations'));
-            $this->assertPayableMath($order->fresh(['items', 'promotions']));
+            $this->assertRequiredPositiveSettlement($order->fresh(['items', 'promotions']), expectDiscount: false);
             $this->assertInventoryConsumed($order);
         });
 
@@ -104,7 +104,7 @@ class VirtualCafeSimulationTest extends TestCase
             $this->assertSame(PaymentStatus::AwaitingReview->value, $order->fresh()->payment_status->value);
             $this->asAdmin($admin)->post(route('administrator.orders.payment.verify', $order))->assertRedirect();
             $this->assertSame(PaymentStatus::Confirmed->value, $order->fresh()->payment_status->value);
-            $this->assertPayableMath($order->fresh(['items']));
+            $this->assertRequiredPositiveSettlement($order->fresh(['items']), expectDiscount: false);
         });
 
         $this->runScenario('SC-03', 'Delivery cash rejected by eligibility', function () use ($omelette): void {
@@ -131,36 +131,41 @@ class VirtualCafeSimulationTest extends TestCase
             $this->submitUtr($buyer, $order, $this->utr('SC04', $order));
             $this->asAdmin($admin)->post(route('administrator.orders.payment.verify', $order))->assertRedirect();
             $this->assertSame(PaymentStatus::Confirmed->value, $order->fresh()->payment_status->value);
-            $this->assertPayableMath($order->fresh(['items']));
+            $this->assertRequiredPositiveSettlement($order->fresh(['items']), expectDiscount: false);
         });
 
         $this->runScenario('SC-05', 'Dine-in cash then manual UPI', function () use ($waiter, $barista, $chef, $admin, $espresso, $omelette): void {
             $cashTable = $this->freeTable();
-            $this->completeDiningSession($this->makeCustomer(), $waiter, $barista, $chef, $cashTable, $espresso, $omelette, 'cash');
+            $cashSession = $this->completeDiningSession($this->makeCustomer(), $waiter, $barista, $chef, $cashTable, $espresso, $omelette, 'cash');
+            $this->assertDiningPositiveSettlement($cashSession);
 
             $upiTable = $this->freeTable();
-            $this->completeDiningSession($this->makeCustomer(), $waiter, $barista, $chef, $upiTable, $espresso, $omelette, 'manual_upi', $admin);
+            $upiSession = $this->completeDiningSession($this->makeCustomer(), $waiter, $barista, $chef, $upiTable, $espresso, $omelette, 'manual_upi', $admin);
+            $this->assertDiningPositiveSettlement($upiSession);
         });
 
-        $this->runScenario('SC-06', 'Mixed add-on takeaway', function () use ($admin, $latte, $addOn): void {
+        $this->runScenario('SC-06', 'Mixed add-on takeaway', function () use ($admin, $latte): void {
+            $assignedAddOn = AddOn::query()
+                ->where('add_ons.is_active', true)
+                ->whereHas('products', function ($query) use ($latte): void {
+                    $query->where('products.id', $latte->product_id)
+                        ->where('product_add_on.is_active', true);
+                })
+                ->firstOrFail();
+
             $buyer = $this->makeCustomer();
             $this->asCustomer($buyer);
-            $payload = ['product_variant_id' => $latte->id, 'quantity' => 1];
-            if ($addOn) {
-                $payload['add_ons'] = [['add_on_id' => $addOn->id, 'quantity' => 1]];
-            }
-            $add = $this->postJson(route('api.v1.cart.items.store'), $payload);
-            if ($add->status() >= 400) {
-                $this->postJson(route('api.v1.cart.items.store'), [
-                    'product_variant_id' => $latte->id,
-                    'quantity' => 2,
-                ])->assertCreated();
-            } else {
-                $add->assertCreated();
-            }
+            $this->postJson(route('api.v1.cart.items.store'), [
+                'product_variant_id' => $latte->id,
+                'quantity' => 1,
+                'add_ons' => [['add_on_id' => $assignedAddOn->id, 'quantity' => 1]],
+            ])->assertCreated();
             $order = $this->checkoutFromCart($buyer, 'takeaway', 'cash', 'SC-06');
             $this->asAdmin($admin)->post(route('administrator.orders.cash.receive', $order))->assertRedirect();
-            $this->assertPayableMath($order->fresh(['items.addOns']));
+            $order = $order->fresh(['items.addOns']);
+            $this->assertGreaterThan(0, $order->items->sum(fn ($item): int => $item->addOns->count()));
+            $this->assertGreaterThan(0, (float) $order->items->sum(fn ($item): float => (float) $item->addOns->sum('total_price')));
+            $this->assertRequiredPositiveSettlement($order, expectDiscount: false);
         });
 
         $this->runScenario('SC-07', 'Coupon WELCOME20 takeaway', function () use ($admin, $latte): void {
@@ -170,11 +175,17 @@ class VirtualCafeSimulationTest extends TestCase
                 'product_variant_id' => $latte->id,
                 'quantity' => 4,
             ])->assertCreated();
-            $promo = $this->postJson(route('api.v1.cart.promo-code.apply'), ['promo_code' => 'WELCOME20']);
-            $this->assertContains($promo->status(), [200, 201, 422]);
+            $this->postJson(route('api.v1.cart.promo-code.apply'), [
+                'promo_code' => 'WELCOME20',
+                'fulfilment_method' => 'takeaway',
+            ])->assertOk();
             $order = $this->checkoutFromCart($buyer, 'takeaway', 'cash', 'SC-07');
             $this->asAdmin($admin)->post(route('administrator.orders.cash.receive', $order))->assertRedirect();
-            $this->assertPayableMath($order->fresh(['items', 'promotions']));
+            $order = $order->fresh(['items', 'promotions']);
+            $this->assertTrue(
+                $order->promotions->contains(fn ($promotion): bool => $promotion->code_snapshot === 'WELCOME20'),
+            );
+            $this->assertRequiredPositiveSettlement($order, expectDiscount: true);
         });
 
         $this->runScenario('SC-08', 'Coupon DEMODEL50 delivery', function () use ($admin, $omelette): void {
@@ -184,14 +195,21 @@ class VirtualCafeSimulationTest extends TestCase
                 'product_variant_id' => $omelette->id,
                 'quantity' => 2,
             ])->assertCreated();
-            $this->postJson(route('api.v1.cart.promo-code.apply'), ['promo_code' => 'DEMODEL50']);
+            $this->postJson(route('api.v1.cart.promo-code.apply'), [
+                'promo_code' => 'DEMODEL50',
+                'fulfilment_method' => 'delivery',
+            ])->assertOk();
             $order = $this->checkoutFromCart($buyer, 'delivery', 'manual_upi', 'SC-08', [
                 'delivery_address' => '3 Virtual Lane',
                 'delivery_phone' => '9222222222',
             ]);
             $this->submitUtr($buyer, $order, $this->utr('SC08', $order));
             $this->asAdmin($admin)->post(route('administrator.orders.payment.verify', $order))->assertRedirect();
-            $this->assertPayableMath($order->fresh(['items', 'promotions']));
+            $order = $order->fresh(['items', 'promotions']);
+            $this->assertTrue(
+                $order->promotions->contains(fn ($promotion): bool => $promotion->code_snapshot === 'DEMODEL50'),
+            );
+            $this->assertRequiredPositiveSettlement($order, expectDiscount: true);
         });
 
         $this->runScenario('SC-09', 'Loyalty endpoint', function (): void {
@@ -346,6 +364,7 @@ class VirtualCafeSimulationTest extends TestCase
             $this->asCustomer($buyer);
             $this->get(route('api.v1.orders.invoice.download', $order))->assertForbidden();
             $this->asAdmin($admin)->post(route('administrator.orders.cash.receive', $order))->assertRedirect();
+            $this->assertRequiredPositiveSettlement($order->fresh(), expectDiscount: false);
             $this->asCustomer($buyer);
             $this->get(route('api.v1.orders.invoice.download', $order))->assertOk();
         });
@@ -423,6 +442,7 @@ class VirtualCafeSimulationTest extends TestCase
             $order = $this->placeCheckout($buyer, $espresso, 1, 'takeaway', 'cash', 'SC-30');
             $this->asAdmin($operator)->post(route('operator.orders.cash.receive', $order))->assertRedirect();
             $this->assertSame(PaymentStatus::Confirmed->value, $order->fresh()->payment_status->value);
+            $this->assertRequiredPositiveSettlement($order->fresh(), expectDiscount: false);
         });
 
         $this->runScenario('SC-31', 'Unpaid invoice forbidden', function () use ($espresso): void {
@@ -441,6 +461,25 @@ class VirtualCafeSimulationTest extends TestCase
             $this->asAdmin($waiter)->get(route('waiter.dashboard'))->assertOk();
         });
 
+        $this->runScenario('SC-33', 'Legitimate zero-value coupon isolated from required payments', function () use ($espresso): void {
+            $buyer = $this->makeCustomer();
+            $this->asCustomer($buyer);
+            $this->postJson(route('api.v1.cart.items.store'), [
+                'product_variant_id' => $espresso->id,
+                'quantity' => 1,
+            ])->assertCreated();
+            $this->postJson(route('api.v1.cart.promo-code.apply'), [
+                'promo_code' => 'VIRTUALZERO',
+                'fulfilment_method' => 'takeaway',
+            ])->assertOk();
+            $order = $this->checkoutFromCart($buyer, 'takeaway', 'manual_upi', 'SC-33');
+            $this->assertSame(0.0, round((float) $order->total_amount, 2));
+            $this->assertGreaterThan(0, (float) $order->subtotal);
+            $this->assertGreaterThan(0, (float) $order->discount_total);
+            $this->assertSame(PaymentStatus::Pending->value, $order->payment_status->value);
+            $this->assertPayableMath($order);
+        });
+
         $this->seedVolumeOrders($admin, $espresso);
 
         $reconciliation = $this->reconcile();
@@ -452,9 +491,15 @@ class VirtualCafeSimulationTest extends TestCase
         ));
         $this->assertGreaterThanOrEqual(30, count(array_unique($this->orderIds)));
         $this->assertSame([], $reconciliation['payable_math_failures']);
+        $this->assertSame([], $reconciliation['required_payment_zero_totals']);
         $this->assertSame(0, $reconciliation['negative_stock']);
         $this->assertSame(0, $reconciliation['duplicate_payment_transaction_ids']);
         $this->assertGreaterThan(0, $reconciliation['inventory_consumptions_for_sim_orders']);
+        $this->assertSame([], $reconciliation['ingredient_mismatches']);
+        $this->assertGreaterThan(0, $reconciliation['simulation_confirmed_net']);
+        $this->assertSame(0.0, $reconciliation['report_difference_net']);
+        $this->assertSame(0.0, $reconciliation['report_difference_gross']);
+        $this->assertSame(0.0, $reconciliation['report_difference_discounts']);
     }
 
     /**
@@ -589,6 +634,35 @@ class VirtualCafeSimulationTest extends TestCase
         $this->assertEquals($expected, round($total, 2), 'payable math failed for '.$order->order_number);
     }
 
+    private function assertRequiredPositiveSettlement(Order $order, bool $expectDiscount): void
+    {
+        $this->assertGreaterThan(0, (float) $order->subtotal, 'required sale missing subtotal '.$order->order_number);
+        $this->assertGreaterThan(
+            0,
+            (float) $order->total_amount,
+            'required payment scenario cannot pass with zero payable '.$order->order_number,
+        );
+        if ($expectDiscount) {
+            $this->assertGreaterThan(0, (float) $order->discount_total, 'expected partial discount '.$order->order_number);
+            $this->assertLessThan((float) $order->subtotal, (float) $order->discount_total);
+        } else {
+            $this->assertSame(0.0, round((float) $order->discount_total, 2), 'normal-price sale should not be auto-discounted '.$order->order_number);
+        }
+        $this->assertSame(PaymentStatus::Confirmed->value, $order->payment_status->value);
+        $this->assertNotNull($order->payment_confirmed_at);
+        $this->assertPayableMath($order);
+    }
+
+    private function assertDiningPositiveSettlement(DiningSession $session): void
+    {
+        $session->refresh();
+        $this->assertGreaterThan(0, (float) $session->subtotal_amount);
+        $this->assertGreaterThan(0, (float) $session->total_amount, 'dine-in settlement cannot be zero payable');
+        $this->assertSame(0.0, round((float) $session->discount_amount, 2));
+        $this->assertSame(PaymentStatus::Confirmed->value, $session->payment_status->value);
+        $this->assertNotNull($session->paid_at);
+    }
+
     private function assertInventoryConsumed(Order $order): void
     {
         $count = OrderInventoryConsumption::query()->where('order_id', $order->id)->count();
@@ -652,7 +726,7 @@ class VirtualCafeSimulationTest extends TestCase
         ProductVariant $omelette,
         string $payment,
         ?User $admin = null,
-    ): void {
+    ): DiningSession {
         $this->asCustomer($diner);
         $this->getJson(route('api.v1.dining.tables'))->assertOk();
         $opened = $this->postJson(route('api.v1.dining.sessions.store'), [
@@ -705,6 +779,8 @@ class VirtualCafeSimulationTest extends TestCase
         Sanctum::actingAs($waiter->fresh());
         $invoice = $this->get(route('api.v1.waiter.sessions.invoice', $sessionId));
         $this->assertTrue($invoice->isOk(), (string) $invoice->getContent());
+
+        return DiningSession::query()->findOrFail($sessionId);
     }
 
     private function seedVolumeOrders(User $admin, ProductVariant $espresso): void
@@ -714,6 +790,7 @@ class VirtualCafeSimulationTest extends TestCase
             $buyer = $this->makeCustomer();
             $order = $this->placeCheckout($buyer, $espresso, 1, 'takeaway', 'cash', 'VOL-'.$i);
             $this->asAdmin($admin)->post(route('administrator.orders.cash.receive', $order))->assertRedirect();
+            $this->assertRequiredPositiveSettlement($order->fresh(), expectDiscount: false);
         }
     }
 
@@ -745,11 +822,54 @@ class VirtualCafeSimulationTest extends TestCase
         $report = app(FinancialReportingServiceInterface::class)->buildAdminReport([
             'preset' => FinancialReportingService::PRESET_TODAY,
         ]);
+        $from = $report['start_utc'];
+        $to = $report['end_utc'];
+
+        $retailQuery = Order::query()
+            ->whereNull('dining_session_id')
+            ->where('payment_status', PaymentStatus::Confirmed)
+            ->whereNotIn('status', [OrderStatus::Cancelled, OrderStatus::Rejected])
+            ->whereBetween('payment_confirmed_at', [$from, $to])
+            ->whereIn('fulfilment_method', [
+                OrderFulfilmentMethod::Takeaway,
+                OrderFulfilmentMethod::Delivery,
+            ]);
+        $diningQuery = DiningSession::query()
+            ->where('payment_status', PaymentStatus::Confirmed)
+            ->whereBetween('paid_at', [$from, $to]);
+
+        $independentGross = round((float) $retailQuery->clone()->sum('subtotal') + (float) $diningQuery->clone()->sum('subtotal_amount'), 2);
+        $independentDiscounts = round((float) $retailQuery->clone()->sum('discount_total') + (float) $diningQuery->clone()->sum('discount_amount'), 2);
+        $independentTax = round((float) $retailQuery->clone()->sum('tax_amount') + (float) $diningQuery->clone()->sum('tax_amount'), 2);
+        $independentNet = round((float) $retailQuery->clone()->sum('total_amount') + (float) $diningQuery->clone()->sum('total_amount'), 2);
+
+        $simRetail = (clone $retailQuery)->where('customer_notes', 'like', '[VIRTUAL]%');
+        $simulationConfirmedNet = round((float) $simRetail->clone()->sum('total_amount') + (float) $diningQuery->clone()->sum('total_amount'), 2);
+
+        $requiredZero = $orders
+            ->filter(function (Order $order): bool {
+                if ($order->payment_status !== PaymentStatus::Confirmed) {
+                    return false;
+                }
+                if (str_contains((string) $order->customer_notes, 'SC-33')) {
+                    return false;
+                }
+
+                return round((float) $order->total_amount, 2) <= 0.0;
+            })
+            ->pluck('order_number')
+            ->values()
+            ->all();
+
+        $ingredientMismatches = $this->ingredientMismatches($ids);
+
+        $summary = $report['summary'];
 
         return [
             'simulation_orders' => $orders->count(),
             'payable_math_failures' => $mathFailures,
             'confirmed_without_timestamp' => $confirmedMismatch,
+            'required_payment_zero_totals' => $requiredZero,
             'negative_stock' => Ingredient::query()->where('current_stock', '<', 0)->count(),
             'duplicate_payment_transaction_ids' => Order::query()
                 ->whereNotNull('payment_transaction_id')
@@ -762,13 +882,61 @@ class VirtualCafeSimulationTest extends TestCase
             'independent_total' => $independentTotal,
             'database_total' => $dbTotal,
             'total_difference' => round($independentTotal - $dbTotal, 2),
+            'simulation_confirmed_gross' => round((float) $simRetail->clone()->sum('subtotal'), 2),
+            'simulation_confirmed_discounts' => round((float) $simRetail->clone()->sum('discount_total'), 2),
+            'simulation_confirmed_net' => $simulationConfirmedNet,
+            'independent_report_gross' => $independentGross,
+            'independent_report_discounts' => $independentDiscounts,
+            'independent_report_tax' => $independentTax,
+            'independent_report_net' => $independentNet,
+            'financial_report_gross' => (float) $summary['gross_paid_sales'],
+            'financial_report_discounts' => (float) $summary['discounts'],
+            'financial_report_tax' => (float) $summary['gst_collected'],
+            'financial_report_net' => (float) $summary['net_final_collected'],
+            'report_difference_gross' => round($independentGross - (float) $summary['gross_paid_sales'], 2),
+            'report_difference_discounts' => round($independentDiscounts - (float) $summary['discounts'], 2),
+            'report_difference_tax' => round($independentTax - (float) $summary['gst_collected'], 2),
+            'report_difference_net' => round($independentNet - (float) $summary['net_final_collected'], 2),
             'financial_report_keys' => is_array($report) ? array_keys($report) : array_keys((array) $report),
             'inventory_consumptions_for_sim_orders' => OrderInventoryConsumption::query()->whereIn('order_id', $ids)->count(),
             'inventory_sale_tx' => InventoryTransaction::query()
                 ->where('transaction_type', InventoryTransactionType::SaleConsumption)
                 ->where('reference_type', 'order_item')
                 ->count(),
+            'ingredient_mismatches' => $ingredientMismatches,
         ];
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return list<string>
+     */
+    private function ingredientMismatches(array $ids): array
+    {
+        $mismatches = [];
+        $consumed = Order::query()
+            ->whereIn('id', $ids)
+            ->whereHas('inventoryConsumptions', fn ($query) => $query->whereNull('reversed_at'))
+            ->with(['items.recipe.lines', 'inventoryConsumptions'])
+            ->get();
+
+        foreach ($consumed as $order) {
+            foreach ($order->items as $item) {
+                foreach ($item->recipe?->lines ?? [] as $line) {
+                    $expected = bcmul((string) $line->quantity, (string) $item->quantity, 3);
+                    $actual = (string) $order->inventoryConsumptions
+                        ->where('order_item_id', $item->id)
+                        ->where('recipe_line_id', $line->id)
+                        ->whereNull('reversed_at')
+                        ->sum('quantity');
+                    if (bccomp($expected, $actual, 3) !== 0) {
+                        $mismatches[] = $order->order_number.':'.$line->id;
+                    }
+                }
+            }
+        }
+
+        return $mismatches;
     }
 
     /**
