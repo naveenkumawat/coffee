@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-19  
 **Parent:** `3acfeda`  
-**Tested SHA:** recorded in git as the follow-up commit on `validate/virtual-cafe` (simulate evidence `2026-12-19T14:58:33+00:00`)  
+**Tested SHA:** `95830967003edacd117d5353812eebb4bf4ddb25` (simulate evidence `2026-12-19T14:58:33+00:00`)  
 **Baseline:** Phase-1 merge `ea1fbde`  
 **Payments:** **SIMULATED** cash + `manual_upi`. VPA `virtualcafe.test@upi.invalid`. TEST ONLY QR on **local** disk `virtual-cafe/test-only-qr.png` only.  
 **Scope freeze:** F-007–F-010 unchanged. F-011 / F-018 **N/A**. No merge/deploy.
