@@ -9,6 +9,7 @@ use App\Services\Support\SupportTicketServiceInterface;
 use App\Support\Tenant\TenantContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class SupportTicketController extends Controller
 {
@@ -53,6 +54,27 @@ class SupportTicketController extends Controller
             $request->boolean('private_note'),
             $request->file('attachment'),
         );
+
+        return redirect()->route('platform.support.show', $ticket);
+    }
+
+    public function escalate(int $ticket): RedirectResponse
+    {
+        abort_unless(request()->user('platform')?->hasPermission('support.escalate'), 403);
+        $ticket = $this->merchantTicket($ticket);
+        $this->tickets->escalate($ticket);
+
+        return redirect()->route('platform.support.show', $ticket);
+    }
+
+    public function assign(Request $request, int $ticket): RedirectResponse
+    {
+        abort_unless($request->user('platform')?->hasPermission('support.assign'), 403);
+        $ticket = $this->merchantTicket($ticket);
+        $validated = $request->validate([
+            'assignee_id' => ['required', 'integer'],
+        ]);
+        $this->tickets->assign($ticket, (int) $validated['assignee_id']);
 
         return redirect()->route('platform.support.show', $ticket);
     }

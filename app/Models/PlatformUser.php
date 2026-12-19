@@ -8,6 +8,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class PlatformUser extends Authenticatable
 {
+    use Concerns\HasPlatformPermissions;
+
     /** @use HasFactory<PlatformUserFactory> */
     use HasFactory;
 

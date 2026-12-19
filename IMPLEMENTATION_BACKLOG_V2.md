@@ -26,27 +26,29 @@ Evidence: `WAVE_1_VALIDATION_REPORT.md`. PHPUnit **944 passed, 1 skipped**.
 
 **Out of Wave 1:** POS, refunds, entitlements PSP, aggregators, offline.
 
-## Frozen Wave 2 (P1 money + outlets)
+## Frozen Wave 2 (P1 money + outlets) — **done** on `feature/v2-wave2-pos-money`
+
+Evidence: `WAVE_2_VALIDATION_REPORT.md`. PHPUnit **955 passed, 1 skipped**.
 
 | Order | ID | Status | Reuse | Depends | Effort |
 | --- | --- | --- | --- | --- | --- |
-| 14 | TEN-02 | M | `CafeTable` stays outlet-scoped | TEN-01 | L |
-| 15 | TEN-07 | P | `TaxCalculator`, website GSTIN | TEN-02, F-009 owner | M |
-| 16 | TEN-04 | M | flags; **no** live billing (D2) | TEN-01 | M |
-| 17 | TEN-08 | M | sessions today | TEN-02 | M |
-| 18 | POS-11 | P | `UserRole` + policies | D3, TEN-05 | M |
-| 19 | FIN-09 | P | `OrderStatusHistory` | POS-11 | M |
-| 20 | POS-02 | M | enable cashier surface | POS-11, TEN-08 | M |
-| 21 | POS-01 | P | `OrderService`, operator order UX | POS-02 | L |
-| 22 | POS-08 | P | `PromotionService` | POS-01 | S |
+| 14 | TEN-02 | **Done** | `CafeTable` stays outlet-scoped | TEN-01 | L |
+| 15 | TEN-07 | P blocked F-009 | `TaxCalculator`, website GSTIN | TEN-02, F-009 owner | M |
+| 16 | TEN-04 | **Done** | flags; **no** live billing (D2) | TEN-01 | M |
+| 17 | TEN-08 | **Done** | till sessions | TEN-02 | M |
+| 18 | POS-11 | **Done** | `UserRole` + policies | D3, TEN-05 | M |
+| 19 | FIN-09 | **Done** | `OrderStatusHistory` + audit_events | POS-11 | M |
+| 20 | POS-02 | **Done** | cashier `/cashier` | POS-11, TEN-08 | M |
+| 21 | POS-01 | **Done** | `OrderService` | POS-02 | L |
+| 22 | POS-08 | **Done** | `PromotionService` promo_code | POS-01 | S |
 | 23 | PAY-01 | E | keep catalog/eligibility | — | S preserve |
-| 24 | POS-03 / PAY-07 | M | `PaymentService` + attempts | PAY-01, POS-01 | L |
-| 25 | POS-05 | M | compensating attempts; closes F-011 | POS-03, FIN-09 | L |
-| 26 | POS-06 | P | cancel/round cancel | POS-11, KOT-01 | M |
-| 27 | POS-07 | P | `FinancialReportingService` | POS-02 | M |
-| 28 | POS-10 | M | dining session locks, Reverb | TEN-08 | L |
+| 24 | POS-03 / PAY-07 | **Done** | `PaymentService` + attempts | PAY-01, POS-01 | L |
+| 25 | POS-05 | **Done** (F-011) | compensating attempts | POS-03, FIN-09 | L |
+| 26 | POS-06 | **Done** | cancel/round cancel + POS void | POS-11, KOT-01 | M |
+| 27 | POS-07 | **Done** | till close + `FinancialReportingService` | POS-02 | M |
+| 28 | POS-10 | Partial | order/till locks; full Reverb multi-terminal later | TEN-08 | L |
 | 29 | PAY-02 | P/X | existing gateway manager, **env-off** | D2/KYC later | M code / X live |
-| 30 | AI-03 | P | `OrderSecurityService` | POS-05, POS-10 | M |
+| 30 | AI-03 | P preserve | `OrderSecurityService` | POS-05, POS-10 | M |
 
 PAY-02 **code paths only**; live credentials out of freeze.
 

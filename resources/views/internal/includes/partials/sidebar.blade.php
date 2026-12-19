@@ -6,6 +6,7 @@
         'chef' => route('chef.dashboard'),
         'waiter' => route('waiter.dashboard'),
         'platform' => route('platform.dashboard'),
+        'cashier' => route('cashier.dashboard'),
         default => route('barista.dashboard'),
     };
 
@@ -18,6 +19,7 @@
                     ['label' => 'Documentation', 'route' => 'administrator.documentation.index', 'pattern' => 'administrator.documentation.*', 'icon' => 'ki-book'],
                     ['label' => 'Support', 'route' => 'administrator.support.index', 'pattern' => 'administrator.support.*', 'icon' => 'ki-message-text-2'],
                     ['label' => 'Tenant', 'route' => 'administrator.tenant.edit', 'pattern' => 'administrator.tenant.*', 'icon' => 'ki-shop'],
+                    ['label' => 'Devices', 'route' => 'administrator.devices.index', 'pattern' => 'administrator.devices.*', 'icon' => 'ki-tablet'],
                 ],
             ],
             [
@@ -59,6 +61,7 @@
                                 ['label' => 'Campaign Performance', 'route' => 'administrator.reports.campaigns.index', 'pattern' => 'administrator.reports.campaigns.*', 'icon' => 'ki-notification-status'],
                                 ['label' => 'Inventory & Product Analytics', 'route' => 'administrator.reports.inventory-products.index', 'pattern' => 'administrator.reports.inventory-products.*', 'icon' => 'ki-chart-pie-simple'],
                                 ['label' => 'Operational Performance', 'route' => 'administrator.reports.operational-performance.index', 'pattern' => 'administrator.reports.operational-performance.*', 'icon' => 'ki-timer'],
+                                ['label' => 'Audit trail', 'route' => 'administrator.reports.audit.index', 'pattern' => 'administrator.reports.audit.*', 'icon' => 'ki-security-user'],
                             ]
                             : []
                     ),
@@ -216,6 +219,17 @@
                     ['label' => 'Overview', 'route' => 'platform.dashboard', 'pattern' => 'platform.dashboard*', 'icon' => 'ki-chart-line'],
                     ['label' => 'Tenants', 'route' => 'platform.tenants.index', 'pattern' => 'platform.tenants.*', 'icon' => 'ki-shop'],
                     ['label' => 'Merchant support', 'route' => 'platform.support.index', 'pattern' => 'platform.support.*', 'icon' => 'ki-message-text-2'],
+                    ['label' => 'Plans', 'route' => 'platform.plans.index', 'pattern' => 'platform.plans.*', 'icon' => 'ki-price-tag'],
+                    ['label' => 'Knowledge base', 'route' => 'platform.kb.index', 'pattern' => 'platform.kb.*', 'icon' => 'ki-book'],
+                ],
+            ],
+        ],
+        'cashier' => [
+            [
+                'heading' => 'POS',
+                'items' => [
+                    ['label' => 'Till', 'route' => 'cashier.dashboard', 'pattern' => 'cashier.dashboard*', 'icon' => 'ki-wallet'],
+                    ['label' => 'New ticket', 'route' => 'cashier.tickets.create', 'pattern' => 'cashier.tickets.*', 'icon' => 'ki-plus-square'],
                 ],
             ],
         ],
@@ -227,6 +241,8 @@
         'operator' => route('operator.logout'),
         'chef' => route('chef.logout'),
         'waiter' => route('waiter.logout'),
+        'cashier' => route('cashier.logout'),
+        'platform' => route('platform.logout'),
         default => route('barista.logout'),
     };
 
@@ -235,6 +251,8 @@
         'operator' => 'Operator',
         'chef' => 'Chef',
         'waiter' => 'Waiter',
+        'cashier' => 'Cashier',
+        'platform' => 'Platform',
         default => 'Barista',
     };
 @endphp

@@ -2,12 +2,14 @@
 
 use App\Http\Controllers\Administrator\AddOnController;
 use App\Http\Controllers\Administrator\AudienceSegmentController;
+use App\Http\Controllers\Administrator\AuditReportController;
 use App\Http\Controllers\Administrator\CafeScheduleController;
 use App\Http\Controllers\Administrator\CafeTableController;
 use App\Http\Controllers\Administrator\CampaignAnalyticsController;
 use App\Http\Controllers\Administrator\CampaignController;
 use App\Http\Controllers\Administrator\CmsPageController;
 use App\Http\Controllers\Administrator\DashboardController;
+use App\Http\Controllers\Administrator\DeviceController;
 use App\Http\Controllers\Administrator\DiningSessionController;
 use App\Http\Controllers\Administrator\FinancialReportController;
 use App\Http\Controllers\Administrator\HeroController;
@@ -74,6 +76,10 @@ Route::middleware(['auth:admin', 'role:owner,manager'])->group(function (): void
         ->name('documentation.show');
 
     Route::get('reports/financial', [FinancialReportController::class, 'index'])->name('reports.financial.index');
+    Route::get('reports/audit', [AuditReportController::class, 'index'])->name('reports.audit.index');
+    Route::get('devices', [DeviceController::class, 'index'])->name('devices.index');
+    Route::post('devices', [DeviceController::class, 'store'])->name('devices.store');
+    Route::post('devices/{device}/revoke', [DeviceController::class, 'revoke'])->name('devices.revoke');
     Route::get('reports/financial/export', [FinancialReportController::class, 'export'])->name('reports.financial.export');
     Route::get('reports/recommendations', [RecommendationAnalyticsController::class, 'index'])->name('reports.recommendations.index');
     Route::get('reports/campaigns', [CampaignAnalyticsController::class, 'index'])->name('reports.campaigns.index');

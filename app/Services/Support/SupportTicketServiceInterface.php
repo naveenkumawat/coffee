@@ -28,6 +28,13 @@ interface SupportTicketServiceInterface
 
     public function escalateIfDue(SupportTicket $ticket): void;
 
+    public function escalate(SupportTicket $ticket): SupportTicket;
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    public function publishArticle(array $payload): SupportKbArticle;
+
     /**
      * @return LengthAwarePaginator<int, SupportTicket>
      */

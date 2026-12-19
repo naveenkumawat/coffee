@@ -158,6 +158,7 @@ trait HasRoles
             'barista' => $role->canAccessBaristaPanel(),
             'chef' => $role->canAccessChefPanel(),
             'waiter' => $role->canAccessWaiterPanel(),
+            'cashier' => $role->canAccessCashierPanel(),
             default => false,
         };
     }

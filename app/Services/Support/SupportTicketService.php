@@ -12,6 +12,7 @@ use App\Models\PaymentAttempt;
 use App\Models\PlatformUser;
 use App\Models\SupportAttachment;
 use App\Models\SupportKbArticle;
+use App\Models\SupportKbArticleRevision;
 use App\Models\SupportMessage;
 use App\Models\SupportSlaPolicy;
 use App\Models\SupportTicket;
@@ -193,6 +194,36 @@ class SupportTicketService implements SupportTicketServiceInterface
         }
 
         $ticket->forceFill(['status' => SupportTicketStatus::Escalated])->save();
+    }
+
+    public function escalate(SupportTicket $ticket): SupportTicket
+    {
+        $ticket->forceFill(['status' => SupportTicketStatus::Escalated])->save();
+
+        return $ticket->fresh();
+    }
+
+    public function publishArticle(array $payload): SupportKbArticle
+    {
+        $article = SupportKbArticle::query()->updateOrCreate(
+            ['slug' => $payload['slug']],
+            [
+                'tenant_id' => $payload['tenant_id'] ?? null,
+                'audience' => $payload['audience'] ?? 'customer',
+                'title' => $payload['title'],
+                'body' => $payload['body'],
+                'is_published' => true,
+            ],
+        );
+
+        SupportKbArticleRevision::query()->create([
+            'support_kb_article_id' => $article->getKey(),
+            'title' => $article->title,
+            'body' => $article->body,
+            'edited_by_platform_user_id' => $payload['editor_id'] ?? null,
+        ]);
+
+        return $article;
     }
 
     public function paginateForRequester(User $user, int $perPage = 10): LengthAwarePaginator

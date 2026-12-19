@@ -1,6 +1,6 @@
 # Development roadmap V2
 
-**Mode:** Wave 1 implemented on `feature/v2-wave1-tenancy`. Preserve Phase-1. No merge or deploy.
+**Mode:** Wave 2 implemented on `feature/v2-wave2-pos-money`. Preserve Phase-1. No merge or deploy.
 
 **Inputs:** `AGENT_HANDOVER.md`, `COMPETITIVE_FEATURE_MATRIX.md` (88 capabilities), `SUPPORT_SYSTEM_REQUIREMENTS.md`, `PLATFORM_ARCHITECTURE_V2.md`.
 
@@ -62,26 +62,28 @@ See `WAVE_1_VALIDATION_REPORT.md`. PHPUnit **944 passed, 1 skipped**.
 
 ---
 
-## Wave 2 — P1 POS, payments, refunds, billing controls
+## Wave 2 — P1 POS, payments, refunds, billing controls — **complete**
+
+See `WAVE_2_VALIDATION_REPORT.md`. PHPUnit **955 passed, 1 skipped**.
 
 | ID | Status | Complexity |
 | --- | --- | --- |
-| POS-01 Counter billing | Partial | L |
-| POS-02 Cashier + till | Missing | M |
-| POS-03 Split bill/tender | Missing | L |
-| POS-05 Refunds (closes F-011) | Missing | L |
-| POS-06 Voids/NC | Partial | M |
-| POS-07 Day-end | Partial | M |
-| POS-08 Till discounts | Partial | S |
-| POS-10 Multi-terminal settle | Missing | L |
-| POS-11 Permission matrix | Partial | M |
-| TEN-02 Outlets | Missing | L |
-| TEN-04 Entitlements | Missing | M |
-| TEN-07 Tax profiles | Partial | M |
-| TEN-08 Devices | Missing | M |
-| PAY-02 Gateway enable per tenant | Partial/External | M |
-| FIN-09 Audit log | Partial | M |
-| AI-03 Fraud extensions | Partial | M |
+| POS-01 Counter billing | Done | L |
+| POS-02 Cashier + till | Done | M |
+| POS-03 Split bill/tender | Done | L |
+| POS-05 Refunds (closes F-011) | Done | L |
+| POS-06 Voids/NC | Done | M |
+| POS-07 Day-end | Done | M |
+| POS-08 Till discounts | Done (promo_code) | S |
+| POS-10 Multi-terminal settle | Partial (row locks) | L |
+| POS-11 Permission matrix | Done | M |
+| TEN-02 Outlets | Done | L |
+| TEN-04 Entitlements | Done | M |
+| TEN-07 Tax profiles | Blocked F-009 | M |
+| TEN-08 Devices | Done | M |
+| PAY-02 Gateway enable per tenant | Env-off | M |
+| FIN-09 Audit log | Done | M |
+| AI-03 Fraud extensions | Preserved | M |
 
 **Depends:** Wave 1 tenant context; payment authority doc unchanged.
 

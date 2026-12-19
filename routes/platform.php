@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Platform\AuthenticatedSessionController;
 use App\Http\Controllers\Platform\DashboardController;
+use App\Http\Controllers\Platform\KnowledgeBaseController;
+use App\Http\Controllers\Platform\PlanController;
 use App\Http\Controllers\Platform\SupportTicketController;
 use App\Http\Controllers\Platform\TenantController;
 use Illuminate\Support\Facades\Route;
@@ -19,5 +21,11 @@ Route::middleware(['auth:platform', 'platform'])->group(function (): void {
     Route::get('/support', [SupportTicketController::class, 'index'])->name('support.index');
     Route::get('/support/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');
     Route::post('/support/{ticket}/reply', [SupportTicketController::class, 'reply'])->name('support.reply');
+    Route::post('/support/{ticket}/escalate', [SupportTicketController::class, 'escalate'])->name('support.escalate');
+    Route::post('/support/{ticket}/assign', [SupportTicketController::class, 'assign'])->name('support.assign');
+    Route::get('/plans', [PlanController::class, 'index'])->name('plans.index');
+    Route::post('/plans/assign', [PlanController::class, 'assign'])->name('plans.assign');
+    Route::get('/kb', [KnowledgeBaseController::class, 'index'])->name('kb.index');
+    Route::post('/kb', [KnowledgeBaseController::class, 'store'])->name('kb.store');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });

@@ -29,4 +29,20 @@ interface PaymentServiceInterface
      * @return array<string, mixed>
      */
     public function handleWebhook(string $provider, string $rawBody, array $headers, array $payload): array;
+
+    /**
+     * @param  array{method: string, amount: string, idempotency_key: string, till_session_id?: int|null}  $tender
+     */
+    public function captureTender(Order $order, User $actor, array $tender): PaymentAttempt;
+
+    /**
+     * @param  array{amount: string, idempotency_key: string, reason?: string|null}  $refund
+     */
+    public function refundTender(Order $order, User $actor, array $refund): PaymentAttempt;
+
+    public function capturedTotal(Order $order): string;
+
+    public function refundedTotal(Order $order): string;
+
+    public function remainingDue(Order $order): string;
 }

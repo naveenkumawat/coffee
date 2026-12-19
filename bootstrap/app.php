@@ -70,6 +70,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 return route('waiter.login');
             }
 
+            if (str_starts_with($routeName, 'cashier.')) {
+                return route('cashier.login');
+            }
+
             if (str_starts_with($routeName, 'platform.')) {
                 return route('platform.login');
             }

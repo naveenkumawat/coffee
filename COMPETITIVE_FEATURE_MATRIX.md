@@ -1,7 +1,7 @@
 # Competitive feature matrix — Sip The Soul V2 vs Petpooja (public capabilities)
 
 **Planning cycle:** 2026-12-19  
-**Baseline:** Phase-1 single-café OMS, HEAD documented in `AGENT_HANDOVER.md`. Do not implement from this file.  
+**Baseline:** Phase-1 + V2 Wave 1 kernel + Wave 2 POS money (`WAVE_2_VALIDATION_REPORT.md`). Do not copy competitor UI.  
 **Competitor method:** public product, pricing, marketplace, inventory, offline POS, SLA pages only. No proprietary UI, code, or branding copied.
 
 ## Status legend
