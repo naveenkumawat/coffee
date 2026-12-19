@@ -80,6 +80,10 @@ class DemoDiningSeeder extends Seeder
         $dining->placeRound($open, $waiter);
         $dining->addDraftItem($open, (int) $variant->getKey(), 1, $customer);
         $dining->placeRound($open, $waiter);
+        if ($customer !== null) {
+            $dining->addDraftItem($open, (int) $variant->getKey(), 1, $customer);
+            $dining->placeRound($open, $customer);
+        }
 
         // Bill requested (different customer or walk-in)
         $billing = $dining->startSession($tables[1], $altCustomer, $waiter, ['guest_count' => 3]);

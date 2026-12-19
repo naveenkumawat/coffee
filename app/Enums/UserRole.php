@@ -30,8 +30,8 @@ enum UserRole: string
     public function canAccessAdmin(): bool
     {
         return match ($this) {
-            self::Owner, self::Manager, self::Operator, self::Barista, self::Chef, self::Waiter, self::Cashier => true,
-            self::Customer => false,
+            self::Owner, self::Manager, self::Operator, self::Barista, self::Chef, self::Waiter => true,
+            self::Cashier, self::Customer => false,
         };
     }
 

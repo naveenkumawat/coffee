@@ -51,6 +51,7 @@ class LaunchReadinessService implements LaunchReadinessServiceInterface
         $this->auditTax($settings, $findings, $areas);
         $this->auditPromotionsHome($findings, $areas);
         $this->auditDeliveryFee($findings, $areas);
+        $this->auditRuntime($findings, $areas);
 
         $catalog = $this->productReadiness->catalogSummary();
 
@@ -637,6 +638,38 @@ class LaunchReadinessService implements LaunchReadinessServiceInterface
             'delivery_fee',
             'optional_deferred',
             'No café delivery-fee setting; field reserved. Not a blocker if third-party pay-separately remains true.',
+        );
+    }
+
+    /**
+     * @param  list<array{code: string, severity: string, message: string, area: string}>  $findings
+     * @param  list<array{area: string, status: string, notes: string}>  $areas
+     */
+    protected function auditRuntime(array &$findings, array &$areas): void
+    {
+        $queue = (string) config('queue.default');
+        $broadcast = (string) config('broadcasting.default');
+
+        if ($queue === 'sync' && app()->environment('production')) {
+            $this->add(
+                $findings,
+                'ops.queue.sync',
+                'required',
+                'ops',
+                'Production QUEUE_CONNECTION is sync. Use database/redis plus `queue:work` (and a scheduler) so mail, WhatsApp jobs, and expiry commands run.',
+            );
+        }
+
+        $areas[] = $this->area(
+            'queue_worker',
+            $queue === 'sync' ? 'needs_worker_plan' : 'configured_'.$queue,
+            'Queue connection='.$queue.'. Run `php artisan queue:work` (and `php artisan schedule:work` or cron) in production. Failed jobs: `php artisan queue:failed`.',
+        );
+
+        $areas[] = $this->area(
+            'reverb',
+            in_array($broadcast, ['reverb', 'pusher', 'ably'], true) ? 'configured_'.$broadcast : 'log_or_null',
+            'Broadcast connection='.$broadcast.'. Dining/order staff UIs use REST as authority; start `php artisan reverb:start` for live signals.',
         );
     }
 

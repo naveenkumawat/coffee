@@ -41,8 +41,8 @@ return [
         'cashier' => [
             'label' => 'Cashier',
             'guard' => 'admin',
-            'admin_access' => true,
-            'permissions' => ['dashboard.view'],
+            'admin_access' => false,
+            'permissions' => [],
         ],
         'customer' => [
             'label' => 'Customer',

@@ -2,14 +2,24 @@
 
 namespace App\Support\Logging;
 
+use Illuminate\Log\Logger as IlluminateLogger;
 use Monolog\Formatter\JsonFormatter;
-use Monolog\Logger;
+use Monolog\Logger as MonologLogger;
+use Psr\Log\LoggerInterface;
 
 class CustomizeFormatter
 {
-    public function __invoke(Logger $logger): void
+    public function __invoke(LoggerInterface $logger): void
     {
-        foreach ($logger->getHandlers() as $handler) {
+        $monolog = $logger instanceof IlluminateLogger
+            ? $logger->getLogger()
+            : $logger;
+
+        if (! $monolog instanceof MonologLogger) {
+            return;
+        }
+
+        foreach ($monolog->getHandlers() as $handler) {
             $handler->setFormatter(new JsonFormatter);
         }
     }

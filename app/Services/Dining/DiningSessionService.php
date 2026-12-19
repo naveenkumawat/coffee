@@ -263,6 +263,13 @@ class DiningSessionService implements DiningSessionServiceInterface
 
             DiningRoundDraft::query()->where('dining_session_id', $locked->getKey())->delete();
 
+            // Staff-placed rounds are commercially accepted immediately so BAR/KITCHEN
+            // tickets and F2 inventory consumption start without a second Accept click.
+            // Customer self-order rounds remain Pending until staff accept.
+            if ($actor->canOperateDining()) {
+                $order = $this->acceptRound($locked, $order, $actor);
+            }
+
             event(new DiningRoundPlaced($order, $locked));
 
             app(DiningServiceRequestServiceInterface::class)
@@ -271,7 +278,7 @@ class DiningSessionService implements DiningSessionServiceInterface
                 ->resolveOpenOrderAssistanceForCustomerSelfOrder($locked, $actor);
 
             return $order;
-        });
+        }, 5);
     }
 
     public function acceptRound(DiningSession $session, Order $order, User $actor): Order

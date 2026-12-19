@@ -306,7 +306,7 @@ class DocumentationCatalog
                     ['name' => 'Waiter', 'what' => 'Dining panel: tables, sessions, rounds, bills.', 'why' => 'Serves the floor.', 'when' => 'Anyone taking table orders.', 'example' => 'Floor staff opening Table 12.'],
                     ['name' => 'Chef', 'what' => 'Kitchen preparation queue only.', 'why' => 'Focus on food tickets.', 'when' => 'Kitchen staff.', 'example' => 'Cook marking a sandwich ready.'],
                     ['name' => 'Barista', 'what' => 'Bar preparation queue plus recipes, products, inventory view and refill requests.', 'why' => 'Focus on drinks and bar stock.', 'when' => 'Bar staff.', 'example' => 'Barista marking a latte ready.'],
-                    ['name' => 'Cashier', 'what' => 'Defined in config/roles.php with dashboard access only.', 'why' => 'Reserved for till-only staff.', 'when' => 'Only if your workflow needs it — the operator role is the usual choice.', 'example' => 'Till operator with no floor duties.'],
+                    ['name' => 'Cashier', 'what' => 'Legacy enum only — no panel or routes. Cannot sign in to staff surfaces.', 'why' => 'Till work is handled by the operator role in Phase-1.', 'when' => 'Do not create new cashier users. Keep existing rows inactive.', 'example' => 'Historical demo cashier@coffee.local remains inactive.'],
                     ['name' => 'Customer', 'what' => 'Storefront account. No internal panel access.', 'why' => 'Ordering, loyalty and referrals.', 'when' => 'Every guest who registers.', 'example' => 'A regular collecting loyalty points.'],
                 ],
                 'notes' => [

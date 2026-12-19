@@ -87,6 +87,21 @@ class InventoryRefillRequestManagementTest extends TestCase
             ->assertSee('Shift Barista');
     }
 
+    public function test_operator_create_page_renders_refill_form(): void
+    {
+        $operator = User::factory()->operator()->create();
+        Ingredient::factory()->create([
+            'name' => 'Oat Milk',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($operator, 'admin')
+            ->get(route('operator.refill-requests.create'))
+            ->assertOk()
+            ->assertSee('New refill request')
+            ->assertSee('Oat Milk');
+    }
+
     public function test_barista_cannot_create_duplicate_active_refill_request_for_same_ingredient(): void
     {
         $barista = User::factory()->barista()->create();

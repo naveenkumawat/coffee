@@ -34,20 +34,12 @@ class ProductCatalogService implements ProductCatalogServiceInterface
 
     public function publicCatalog(): Collection
     {
-        return Cache::remember(
-            self::PUBLIC_PRODUCT_CACHE_KEY,
-            now()->addMinutes((int) config('coffee.cache.menu_ttl', 15)),
-            fn (): Collection => $this->products->publicCatalog(),
-        );
+        return $this->products->publicCatalog();
     }
 
     public function featuredProducts(): Collection
     {
-        return Cache::remember(
-            self::FEATURED_PRODUCT_CACHE_KEY,
-            now()->addMinutes((int) config('coffee.cache.menu_ttl', 15)),
-            fn (): Collection => $this->products->featured(),
-        );
+        return $this->products->featured();
     }
 
     /**

@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\WebsiteSetting;
 use App\Services\Dining\DiningSessionServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -333,6 +334,45 @@ class AdminDiningPaymentWorkflowTest extends TestCase
             ->assertJsonPath('data.payment_rejection_reason', 'Amount mismatch')
             ->assertJsonPath('data.capabilities.can_submit_transaction_id', true)
             ->assertJsonPath('data.capabilities.can_resubmit_transaction_id', true);
+    }
+
+    public function test_missing_dining_payment_proof_file_returns_404(): void
+    {
+        $this->enableDiningPayments();
+        Storage::fake('local');
+
+        $admin = User::factory()->manager()->create();
+        $customer = User::factory()->customer()->create();
+        $session = $this->billReadySession($customer);
+        $session->forceFill([
+            'payment_proof_path' => 'payment-proofs/missing.jpg',
+            'payment_proof_disk' => 'local',
+        ])->save();
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('administrator.dining-sessions.payment-proof.show', $session))
+            ->assertNotFound();
+    }
+
+    public function test_stored_dining_payment_proof_is_streamed(): void
+    {
+        $this->enableDiningPayments();
+        Storage::fake('local');
+
+        $admin = User::factory()->manager()->create();
+        $customer = User::factory()->customer()->create();
+        $session = $this->billReadySession($customer);
+        $path = 'payment-proofs/'.$session->id.'/proof.jpg';
+        Storage::disk('local')->put($path, 'proof-bytes');
+        $session->forceFill([
+            'payment_proof_path' => $path,
+            'payment_proof_disk' => 'local',
+            'payment_proof_mime' => 'image/jpeg',
+        ])->save();
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('administrator.dining-sessions.payment-proof.show', $session))
+            ->assertOk();
     }
 
     private function billReadySession(User $customer)

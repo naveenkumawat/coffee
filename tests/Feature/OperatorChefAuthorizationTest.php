@@ -153,4 +153,24 @@ class OperatorChefAuthorizationTest extends TestCase
 
         $this->assertTrue(true);
     }
+
+    public function test_cashier_has_no_staff_panel_and_cannot_sign_in(): void
+    {
+        $cashier = User::factory()->create([
+            'role' => UserRole::Cashier,
+            'email' => 'cashier@example.test',
+            'password' => 'password',
+            'is_active' => true,
+        ]);
+
+        $this->assertFalse($cashier->canAccessAdminPanel());
+        $this->assertFalse($cashier->canAccessInternalPanel('administrator'));
+        $this->assertFalse($cashier->canAccessInternalPanel('operator'));
+        $this->assertFalse($cashier->canAccessInternalPanel('waiter'));
+
+        $this->post(route('administrator.login.store'), [
+            'email' => 'cashier@example.test',
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+    }
 }

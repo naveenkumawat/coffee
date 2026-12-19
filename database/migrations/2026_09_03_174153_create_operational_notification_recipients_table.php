@@ -14,10 +14,16 @@ return new class extends Migration
 
         Schema::create('operational_notification_recipients', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('operational_notification_id')
-                ->constrained('operational_notifications')
+            $table->unsignedBigInteger('operational_notification_id');
+            $table->unsignedBigInteger('user_id');
+            $table->foreign('operational_notification_id', 'ops_notif_recipients_notif_fk')
+                ->references('id')
+                ->on('operational_notifications')
                 ->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreign('user_id', 'ops_notif_recipients_user_fk')
+                ->references('id')
+                ->on('users')
+                ->cascadeOnDelete();
             $table->string('role', 32);
             $table->timestamp('broadcast_at')->nullable();
             $table->timestamp('delivered_at')->nullable();
@@ -31,9 +37,9 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['operational_notification_id', 'user_id'], 'ops_notification_user_unique');
-            $table->index(['user_id', 'read_at']);
-            $table->index(['user_id', 'acknowledged_at']);
-            $table->index(['user_id', 'delivered_at']);
+            $table->index(['user_id', 'read_at'], 'ops_notif_user_read_idx');
+            $table->index(['user_id', 'acknowledged_at'], 'ops_notif_user_ack_idx');
+            $table->index(['user_id', 'delivered_at'], 'ops_notif_user_delivered_idx');
         });
     }
 

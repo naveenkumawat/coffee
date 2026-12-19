@@ -32,7 +32,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('loyalty_reward_id')->constrained('loyalty_rewards')->cascadeOnDelete();
             $table->foreignId('product_id')->constrained('products')->cascadeOnDelete();
-            $table->unique(['loyalty_reward_id', 'product_id']);
+            $table->unique(['loyalty_reward_id', 'product_id'], 'loyalty_reward_product_unique');
         });
 
         Schema::create('loyalty_reward_product_category', function (Blueprint $table): void {
@@ -46,7 +46,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('loyalty_reward_id')->constrained('loyalty_rewards')->cascadeOnDelete();
             $table->foreignId('add_on_id')->constrained('add_ons')->cascadeOnDelete();
-            $table->unique(['loyalty_reward_id', 'add_on_id']);
+            $table->unique(['loyalty_reward_id', 'add_on_id'], 'loyalty_reward_addon_unique');
         });
     }
 

@@ -186,9 +186,19 @@ class DiningSessionController extends Controller
         $disk = $diningSession->payment_proof_disk ?: 'local';
         $path = (string) $diningSession->payment_proof_path;
 
-        return response()->file(Storage::disk($disk)->path($path), [
-            'Content-Type' => $diningSession->payment_proof_mime ?: 'application/octet-stream',
-        ]);
+        abort_unless($diningSession->hasPaymentProof(), 404);
+        abort_unless(Storage::disk($disk)->exists($path), 404);
+
+        return Storage::disk($disk)->response(
+            $path,
+            basename($path),
+            [
+                'Content-Type' => $diningSession->payment_proof_mime ?: 'application/octet-stream',
+                'Content-Disposition' => 'inline; filename="'.basename($path).'"',
+                'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+                'Pragma' => 'no-cache',
+            ],
+        );
     }
 
     public function invoice(DiningSession $diningSession): Response
