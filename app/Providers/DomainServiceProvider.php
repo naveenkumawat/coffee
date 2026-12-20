@@ -63,6 +63,12 @@ use App\Services\Ingredient\IngredientCategoryServiceInterface;
 use App\Services\Ingredient\IngredientService;
 use App\Services\Ingredient\IngredientServiceInterface;
 use App\Services\Integration\IntegrationRegistry;
+use App\Services\Intelligence\AssistantService;
+use App\Services\Intelligence\DeterministicLlmAdapter;
+use App\Services\Intelligence\ForecastService;
+use App\Services\Intelligence\InsightService;
+use App\Services\Intelligence\MetricRegistry;
+use App\Services\Intelligence\SupportAssistantService;
 use App\Services\Inventory\InventoryRefillRequestService;
 use App\Services\Inventory\InventoryRefillRequestServiceInterface;
 use App\Services\Inventory\InventoryReportingService;
@@ -332,5 +338,11 @@ class DomainServiceProvider extends ServiceProvider
         $this->app->bind(PayrollService::class, PayrollService::class);
         $this->app->bind(WorkforceTaskService::class, WorkforceTaskService::class);
         $this->app->bind(WorkforceReportingService::class, WorkforceReportingService::class);
+        $this->app->bind(ForecastService::class, ForecastService::class);
+        $this->app->bind(InsightService::class, InsightService::class);
+        $this->app->bind(MetricRegistry::class, MetricRegistry::class);
+        $this->app->bind(DeterministicLlmAdapter::class, DeterministicLlmAdapter::class);
+        $this->app->bind(AssistantService::class, AssistantService::class);
+        $this->app->bind(SupportAssistantService::class, SupportAssistantService::class);
     }
 }

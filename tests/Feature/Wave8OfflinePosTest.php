@@ -168,7 +168,7 @@ class Wave8OfflinePosTest extends TestCase
 
     public function test_wave8_migration_rolls_back(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 2])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => 3])->assertSuccessful();
         $this->assertFalse(Schema::hasTable('edge_nodes'));
         $this->assertFalse(Schema::hasColumn('orders', 'client_event_id'));
         $this->artisan('migrate')->assertSuccessful();

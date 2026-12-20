@@ -124,7 +124,7 @@ class Wave7EnterpriseSaasTest extends TestCase
 
     public function test_wave7_migration_rolls_back(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 3])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => 4])->assertSuccessful();
         $this->assertFalse(Schema::hasTable('brands'));
         $this->artisan('migrate')->assertSuccessful();
         $this->assertTrue(Schema::hasTable('saved_reports'));

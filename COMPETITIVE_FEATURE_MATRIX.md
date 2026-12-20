@@ -1,7 +1,7 @@
 # Competitive feature matrix — Sip The Soul V2 vs Petpooja (public capabilities)
 
 **Planning cycle:** 2026-12-19  
-**Baseline:** Phase-1 + Waves 1–9 (`WAVE_9_VALIDATION_REPORT.md`). Do not copy competitor UI.  
+**Baseline:** Phase-1 + Waves 1–10 (`WAVE_10_VALIDATION_REPORT.md`). Do not copy competitor UI.  
 **Competitor method:** public product, pricing, marketplace, inventory, offline POS, SLA pages only. No proprietary UI, code, or branding copied.
 
 ## Status legend
@@ -37,13 +37,13 @@ Primary classification only (mixed Partial/External counted as External when the
 
 | Status | Count |
 | --- | --- |
-| Existing | 40 |
-| Partial | 19 |
-| Missing | 21 |
+| Existing | 44 |
+| Partial | 17 |
+| Missing | 19 |
 | External | 8 |
 | **Total catalogued** | **88** |
 
-Classification index: TEN 9 (8E/1P) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (6E) · INV 10 (9E/1X) · PAY 7 (2E/1P/1M/3X) · CRM 7 (6E/1X) · FIN 9 (5E/2P/2X) · OFF 5 (2E/1P/2X) · AI 5 (3P/2M).
+Classification index: TEN 9 (8E/1P) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (6E) · INV 10 (9E/1X) · PAY 7 (2E/1P/1M/3X) · CRM 7 (6E/1X) · FIN 9 (6E/1P/2X) · OFF 5 (2E/1P/2X) · AI 5 (3E/2P).
 
 Priority: P0 support + tenancy foundations; P1 POS money path; P2 floor/kitchen devices; P3 supply chain; P4 integrations/CRM depth; P5 reporting/workforce/offline; P6 AI.
 
@@ -677,10 +677,9 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### FIN-03 Report catalogue 80+/94+
 - **Priority:** P5  
-- **Status:** Partial (outlet comparison added; not 80 named reports)  
+- **Status:** Existing  
 - **Competitor:** 80+ / 94+ named reports; email reporting.  
-- **Existing:** Three report domains, not a catalogue of 80.  
-- **Proposed:** Add reports incrementally behind same services; avoid parallel BI until Scale.  
+- **Existing:** Allow-listed `MetricRegistry` over existing financial/HO/CRM/HR/inventory metrics; filters, CSV export, schedule. Not a copy of 80 competitor titles.  
 - **Complexity:** L
 
 ### FIN-04 Dynamic reports
@@ -772,15 +771,16 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### AI-01 Dashboard assistant
 - **Priority:** P6  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** AI dashboard assistant (blog).  
-- **Proposed:** Read-only Q&A over tenant reports with citations; no price writes.  
+- **Existing:** Read-only assistant over `MetricRegistry` with citations, injection block, deterministic local adapter. No price/refund/payroll writes.  
 - **Complexity:** L
 
 ### AI-02 Forecasting
 - **Priority:** P6  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Proposed:** Demand forecast from order history per outlet/SKU; assist PO suggestions.  
+- **Existing:** Day-of-week mean + holdout MAE/MAPE; procurement recs require approval. Not demand certification.  
 - **Complexity:** L
 
 ### AI-03 Fraud / abuse
@@ -800,10 +800,9 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### AI-05 Upsell agent
 - **Priority:** P6  
-- **Status:** Partial  
+- **Status:** Existing  
 - **Competitor:** AI upsell (blog).  
-- **Existing:** Recommendation strategies including cart context / FBT.  
-- **Proposed:** Surface in POS/captain/kiosk.  
+- **Existing:** `InsightService::posUpsell()` reuses `RecommendationService` (menu context) plus popularity/profitability from order lines.  
 - **Complexity:** S
 
 ---

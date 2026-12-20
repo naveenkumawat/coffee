@@ -129,6 +129,9 @@
                         ? ['label' => 'Workforce', 'route' => 'administrator.workforce.index', 'pattern' => 'administrator.workforce.*', 'icon' => 'ki-people']
                         : null,
                     $user?->canManageWebsiteSettings()
+                        ? ['label' => 'Intelligence', 'route' => 'administrator.intelligence.index', 'pattern' => 'administrator.intelligence.*', 'icon' => 'ki-chart-simple']
+                        : null,
+                    $user?->canManageWebsiteSettings()
                         ? ['label' => 'Audience Segments', 'route' => 'administrator.segments.index', 'pattern' => 'administrator.segments.*', 'icon' => 'ki-people']
                         : null,
                     $user?->canManageWebsiteSettings()

@@ -189,7 +189,7 @@ Loyalty/referrals/campaigns: scope to tenant only this wave if not done in Wave 
 
 | ID | Status |
 | --- | --- |
-| FIN-03 Report catalogue growth | Partial |
+| FIN-03 Report catalogue growth | **Done** Wave 10 (existing metrics; not 80 competitor names) |
 | FIN-04 Dynamic reports | Missing |
 | FIN-07 Workforce | **Done** Wave 9 (configurable payroll; not legal compliance) |
 | FIN-08 Tasks (not tickets) | **Done** Wave 9 |
@@ -207,9 +207,7 @@ Offline only after Wave 2 money path is stable.
 
 ## Wave 8 — P6 AI and competitive extras
 
-AI-01 assistant (read-only), AI-02 forecast, AI-05 upsell surfaces, INV-10 purchase network (External — skip until suppliers exist).
-
-Reuse recommendation/personalisation; no second ML platform required for V1 assistant.
+AI-01/02/05 **done** in Wave 10. INV-10 purchase network remains External.
 
 ---
 

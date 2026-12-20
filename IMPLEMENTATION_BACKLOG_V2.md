@@ -114,9 +114,13 @@ OFF-01 cash-only edge billing (120h cap, simulated). OFF-02 durable sync. OFF-05
 
 Evidence: `WAVE_9_VALIDATION_REPORT.md`. FIN-07/FIN-08.
 
-## Remaining after Wave 9
+## Wave 10 AI & BI — **done** on `feature/v2-wave10-ai-intelligence`
 
-FIN-03 (80+ catalogue), OFF-04, AI-01, AI-02, AI-05, INV-10(X).
+Evidence: `WAVE_10_VALIDATION_REPORT.md`. AI-01/02/05, FIN-03 engine.
+
+## Remaining after Wave 10
+
+See outstanding table in `WAVE_10_VALIDATION_REPORT.md` (TEN-07/F-009, live PAY/CRM/FIN adapters, OFF-03/04, INV-10, AI-03/04, aggregators).
 
 ## Count check
 
@@ -124,6 +128,6 @@ Wave1 13 + Wave2 17 + Wave3 INV-03–09 + preserve 11 + later:
 TEN 9, SUP 10, POS 11, floor 9, MENU 6, INV 10, PAY 7, CRM 7, FIN 9, OFF 5, AI 5 = 88.  
 PAY-07 listed with POS-03 (same work).
 
-## Wave 1–9 non-goals
+## Wave 1–10 non-goals
 
-Marketplace, aggregators, live print agent, IRP, Tally, kiosk hardware, AI assistant, inventing QR/GSTIN/prices, merging PR #2, five-day field certification.
+Marketplace, aggregators, live print agent, IRP, Tally, kiosk hardware, paid LLM APIs, inventing QR/GSTIN/prices, merging PR #2, five-day field certification, statutory payroll certification.

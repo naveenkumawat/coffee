@@ -167,7 +167,7 @@ class Wave9WorkforceHrTest extends TestCase
 
     public function test_wave9_migration_rolls_back(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 1])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => 2])->assertSuccessful();
         $this->assertFalse(Schema::hasTable('hr_employees'));
         $this->artisan('migrate')->assertSuccessful();
         $this->assertTrue(Schema::hasTable('hr_payslips'));

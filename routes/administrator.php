@@ -21,6 +21,7 @@ use App\Http\Controllers\Administrator\IngredientBrandController;
 use App\Http\Controllers\Administrator\IngredientCategoryController;
 use App\Http\Controllers\Administrator\IngredientController;
 use App\Http\Controllers\Administrator\IntegrationController;
+use App\Http\Controllers\Administrator\IntelligenceController;
 use App\Http\Controllers\Administrator\InventoryController;
 use App\Http\Controllers\Administrator\InventoryProductReportController;
 use App\Http\Controllers\Administrator\InventoryRefillRequestController;
@@ -103,6 +104,8 @@ Route::middleware(['auth:admin', 'role:owner,manager'])->group(function (): void
     Route::get('loyalty-operations/export/redemptions', [LoyaltyOperationsController::class, 'exportRedemptions'])->name('loyalty-operations.export.redemptions');
     Route::get('head-office', [HeadOfficeController::class, 'index'])->name('head-office.index');
     Route::get('workforce', [WorkforceController::class, 'index'])->name('workforce.index');
+    Route::get('intelligence', [IntelligenceController::class, 'index'])->name('intelligence.index');
+    Route::post('intelligence/ask', [IntelligenceController::class, 'ask'])->name('intelligence.ask');
     Route::get('edge-sync', [EdgeSyncController::class, 'index'])->name('edge-sync.index');
     Route::post('edge-sync/reconnect', [EdgeSyncController::class, 'reconnect'])->name('edge-sync.reconnect');
     Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
