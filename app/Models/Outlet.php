@@ -19,6 +19,7 @@ class Outlet extends AbstractModel
         'is_primary',
         'is_active',
         'is_commissary',
+        'brand_id',
     ];
 
     /**

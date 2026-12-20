@@ -72,6 +72,20 @@ class TenantService implements TenantServiceInterface
         return $tenant->fresh();
     }
 
+    public function suspend(Tenant $tenant): Tenant
+    {
+        $tenant->forceFill(['status' => 'suspended'])->save();
+
+        return $tenant->fresh() ?? $tenant;
+    }
+
+    public function activate(Tenant $tenant): Tenant
+    {
+        $tenant->forceFill(['status' => 'active'])->save();
+
+        return $tenant->fresh() ?? $tenant;
+    }
+
     public function createOutlet(Tenant $tenant, array $payload): Outlet
     {
         $slug = Str::slug((string) ($payload['slug'] ?? $payload['name']));

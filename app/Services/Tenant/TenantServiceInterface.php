@@ -32,4 +32,8 @@ interface TenantServiceInterface
      * @param  array<string, mixed>  $payload
      */
     public function createOutlet(Tenant $tenant, array $payload): Outlet;
+
+    public function suspend(Tenant $tenant): Tenant;
+
+    public function activate(Tenant $tenant): Tenant;
 }

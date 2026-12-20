@@ -297,7 +297,7 @@ class Wave5CrmMarketingTest extends TestCase
 
     public function test_wave5_migration_rolls_back(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 2])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => 3])->assertSuccessful();
         $this->assertFalse(Schema::hasTable('marketing_dispatches'));
         $this->artisan('migrate')->assertSuccessful();
         $this->assertTrue(Schema::hasTable('customer_crm_profiles'));

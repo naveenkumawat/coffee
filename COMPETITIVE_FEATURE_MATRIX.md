@@ -1,7 +1,7 @@
 # Competitive feature matrix — Sip The Soul V2 vs Petpooja (public capabilities)
 
 **Planning cycle:** 2026-12-19  
-**Baseline:** Phase-1 + Waves 1–6 (`WAVE_6_VALIDATION_REPORT.md`). Do not copy competitor UI.  
+**Baseline:** Phase-1 + Waves 1–7 (`WAVE_7_VALIDATION_REPORT.md`). Do not copy competitor UI.  
 **Competitor method:** public product, pricing, marketplace, inventory, offline POS, SLA pages only. No proprietary UI, code, or branding copied.
 
 ## Status legend
@@ -37,13 +37,13 @@ Primary classification only (mixed Partial/External counted as External when the
 
 | Status | Count |
 | --- | --- |
-| Existing | 33 |
+| Existing | 36 |
 | Partial | 19 |
-| Missing | 28 |
+| Missing | 25 |
 | External | 8 |
 | **Total catalogued** | **88** |
 
-Classification index: TEN 9 (1P/8M) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (6E) · INV 10 (9E/1X) · PAY 7 (2E/1P/1M/3X) · CRM 7 (6E/1X) · FIN 9 (2E/2P/3M/2X) · OFF 5 (1P/2M/2X) · AI 5 (3P/2M).
+Classification index: TEN 9 (8E/1P) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (6E) · INV 10 (9E/1X) · PAY 7 (2E/1P/1M/3X) · CRM 7 (6E/1X) · FIN 9 (3E/2P/2M/2X) · OFF 5 (1P/2M/2X) · AI 5 (3P/2M).
 
 Priority: P0 support + tenancy foundations; P1 POS money path; P2 floor/kitchen devices; P3 supply chain; P4 integrations/CRM depth; P5 reporting/workforce/offline; P6 AI.
 
@@ -83,18 +83,13 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### TEN-03 Head office console
 - **Priority:** P1  
-- **Status:** Missing  
-- **Competitor:** HO menu push; chain data bridge (pricing testimonials / blog).  
-- **Existing:** Administrator Blade is café-global.  
-- **Gap:** No cross-outlet rollup or push.  
-- **Dependencies:** TEN-01/02, MENU-05.  
-- **Proposed:** HO role: catalog templates, reports, user rights templates, support visibility across owned outlets.  
-- **Acceptance:** Menu change pushed to selected outlets; outlet can override availability not core SKU identity unless permitted.  
+- **Status:** Existing  
+- **Existing:** `HeadOfficeService` KPIs, catalog push reuse, brands/franchise, config inheritance, owner Head office Blade.  
 - **Complexity:** L
 
 ### TEN-04 Subscriptions and entitlements
 - **Priority:** P0  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Core/Growth/Scale; marketplace add-ons gated by tier (UAE table, India pricing).  
 - **Existing:** All modules on for the café.  
 - **Gap:** No plan, billing period, module flags per tenant.  
@@ -149,13 +144,8 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### TEN-09 Onboarding / migration
 - **Priority:** P2  
-- **Status:** Missing  
-- **Competitor:** CRM + aggregator migration assistance (pricing FAQ).  
-- **Existing:** Seeders, virtual café harness.  
-- **Gap:** No merchant self-serve onboarding.  
-- **Dependencies:** TEN-01/04.  
-- **Proposed:** Guided outlet setup; optional CSV import; virtual-café pattern reused for sandbox tenants.  
-- **Acceptance:** New tenant can sell in sandbox without touching live `coffee` DB.  
+- **Status:** Existing  
+- **Existing:** Platform onboard + suspend; JSON export/restore (`TenantPortabilityService`). Isolated DBs only.  
 - **Complexity:** M
 
 ---
@@ -687,7 +677,7 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### FIN-03 Report catalogue 80+/94+
 - **Priority:** P5  
-- **Status:** Partial  
+- **Status:** Partial (outlet comparison added; not 80 named reports)  
 - **Competitor:** 80+ / 94+ named reports; email reporting.  
 - **Existing:** Three report domains, not a catalogue of 80.  
 - **Proposed:** Add reports incrementally behind same services; avoid parallel BI until Scale.  
@@ -695,9 +685,8 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### FIN-04 Dynamic reports
 - **Priority:** P5  
-- **Status:** Missing  
-- **Competitor:** Scale-only dynamic reports (UAE).  
-- **Proposed:** Saved queries with tenant guards; no raw SQL from UI.  
+- **Status:** Existing  
+- **Existing:** Saved reports with allow-listed metrics (`ConsolidatedReportingService`). No raw SQL.  
 - **Complexity:** L
 
 ### FIN-05 Accounting integrations

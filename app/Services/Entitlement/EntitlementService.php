@@ -4,6 +4,7 @@ namespace App\Services\Entitlement;
 
 use App\Models\Plan;
 use App\Models\Tenant;
+use App\Models\TenantBillingEvent;
 use App\Models\TenantEntitlement;
 use App\Models\TenantSubscription;
 use App\Support\Tenant\TenantContext;
@@ -87,5 +88,52 @@ class EntitlementService implements EntitlementServiceInterface
             ['tenant_id' => $tenantId, 'feature_key' => $feature],
             ['enabled' => $enabled, 'limit_value' => $limit],
         );
+    }
+
+    public function startTrial(Tenant $tenant, Plan $plan, int $days = 14): TenantSubscription
+    {
+        $subscription = $this->assignPlan($tenant, $plan, 'trial');
+        $subscription->forceFill([
+            'status' => 'trialing',
+            'trial_ends_at' => now()->addDays($days),
+            'ends_at' => now()->addDays($days),
+        ])->save();
+
+        $this->recordBillingEvent($tenant, 'trial', '0.00', 'trial-'.$tenant->getKey().'-'.$subscription->getKey());
+
+        return $subscription->fresh() ?? $subscription;
+    }
+
+    public function renew(TenantSubscription $subscription, int $days = 30): TenantSubscription
+    {
+        $subscription->forceFill([
+            'status' => 'active',
+            'renewed_at' => now(),
+            'ends_at' => now()->addDays($days),
+        ])->save();
+
+        $tenant = Tenant::query()->withoutGlobalScopes()->findOrFail($subscription->tenant_id);
+        $this->recordBillingEvent($tenant, 'renewal', '0.00', 'renew-'.$subscription->getKey().'-'.now()->format('Ymd'));
+
+        return $subscription->fresh() ?? $subscription;
+    }
+
+    public function recordBillingEvent(Tenant $tenant, string $type, string $amount, string $idempotencyKey): TenantBillingEvent
+    {
+        $existing = TenantBillingEvent::query()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('idempotency_key', $idempotencyKey)
+            ->first();
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        return TenantBillingEvent::query()->create([
+            'tenant_id' => $tenant->getKey(),
+            'type' => $type,
+            'amount' => number_format((float) $amount, 2, '.', ''),
+            'idempotency_key' => $idempotencyKey,
+            'payload' => ['simulated' => true],
+        ]);
     }
 }

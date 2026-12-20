@@ -120,6 +120,9 @@
                         ? ['label' => 'Integrations', 'route' => 'administrator.integrations.index', 'pattern' => 'administrator.integrations.*', 'icon' => 'ki-abstract-26']
                         : null,
                     $user?->canManageWebsiteSettings()
+                        ? ['label' => 'Head office', 'route' => 'administrator.head-office.index', 'pattern' => 'administrator.head-office.*', 'icon' => 'ki-abstract-44']
+                        : null,
+                    $user?->canManageWebsiteSettings()
                         ? ['label' => 'Audience Segments', 'route' => 'administrator.segments.index', 'pattern' => 'administrator.segments.*', 'icon' => 'ki-people']
                         : null,
                     $user?->canManageWebsiteSettings()

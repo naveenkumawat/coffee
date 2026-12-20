@@ -1,6 +1,6 @@
 # Development roadmap V2
 
-**Mode:** Wave 6 implemented on `feature/v2-wave6-integrations-finance` (from Wave 5 `99aca14`). Preserve Phase-1. No merge or deploy.
+**Mode:** Wave 7 implemented on `feature/v2-wave7-enterprise-saas` (from Wave 6 `e7a7c55`). Preserve Phase-1. No merge or deploy.
 
 **Inputs:** `AGENT_HANDOVER.md`, `COMPETITIVE_FEATURE_MATRIX.md` (88 capabilities), `SUPPORT_SYSTEM_REQUIREMENTS.md`, `PLATFORM_ARCHITECTURE_V2.md`.
 
@@ -12,9 +12,9 @@
 
 | Status | Count | Share |
 | --- | --- | --- |
-| Existing (preserve) | 33 | 38% |
+| Existing (preserve) | 36 | 41% |
 | Partial (extend) | 19 | 22% |
-| Missing (build) | 28 | 32% |
+| Missing (build) | 25 | 28% |
 | External dependency | 8 | 9% |
 | **Total** | **88** | 100% |
 
@@ -27,7 +27,7 @@
 | 4 | Floor devices | KDS-02, CAP-03, TOK-04, KSK-05, FLR-09, POS-04/09, OFF-03 | L |
 | 5 | CRM, loyalty, marketing | CRM-01–05/07 | L |
 | 6 | Integrations, menu, finance | MENU-02–05, PAY-03/05, FIN-05/06 (sim) | XL |
-| 7 | Scale ops | FIN-03/04/07/08, OFF-01/02/04, TEN-03/09, DDS-06, WCD-08 | XL |
+| 7 | Enterprise SaaS | TEN-03/09, FIN-04, HO/billing | L |
 | 8 | Intelligence | AI-01/02/05, INV-10, CRM-07 surface | L |
 
 Existing preserve-in-place: KOT-01, MENU-01, MENU-06, INV-01, PAY-01, CRM-02, CRM-03, CRM-07, FIN-01, FIN-02 (+ OFF-05 shell). Wave 3 added INV-03–09.

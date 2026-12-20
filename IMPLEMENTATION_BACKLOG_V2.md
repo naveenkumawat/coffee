@@ -96,7 +96,13 @@ MENU-02–05, PAY-05, simulated PAY-03/FIN-05/FIN-06/CRM-06, integration registr
 
 ## Later (X gated)
 
-PAY-03 live, PAY-04, PAY-06, CRM-06 live, FIN-05 live Tally, FIN-06 IRP, RSV-07 partners, TEN-03.
+PAY-03 live, PAY-04, PAY-06, CRM-06 live, FIN-05 live Tally, FIN-06 IRP, RSV-07 partners.
+
+## Wave 7 Enterprise & SaaS — **done** on `feature/v2-wave7-enterprise-saas`
+
+Evidence: `WAVE_7_VALIDATION_REPORT.md`. PHPUnit **989 passed, 1 skipped**.
+
+TEN-03 HO console, TEN-09 portability, FIN-04 saved reports, trials/renewal (no PSP), brands, config inheritance, audited platform access.
 
 ## Wave 7–8
 
@@ -108,6 +114,6 @@ Wave1 13 + Wave2 17 + Wave3 INV-03–09 + preserve 11 + later:
 TEN 9, SUP 10, POS 11, floor 9, MENU 6, INV 10, PAY 7, CRM 7, FIN 9, OFF 5, AI 5 = 88.  
 PAY-07 listed with POS-03 (same work).
 
-## Wave 1–6 non-goals
+## Wave 1–7 non-goals
 
 Marketplace, aggregators, offline node, print agent, IRP, Tally, kiosk hardware, AI assistant, inventing QR/GSTIN/prices, merging PR #2.

@@ -13,6 +13,8 @@ class TenantSubscription extends AbstractModel
         'billing_method',
         'starts_at',
         'ends_at',
+        'trial_ends_at',
+        'renewed_at',
         'notes',
     ];
 
@@ -24,6 +26,8 @@ class TenantSubscription extends AbstractModel
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'trial_ends_at' => 'datetime',
+            'renewed_at' => 'datetime',
         ];
     }
 

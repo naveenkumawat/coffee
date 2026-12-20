@@ -1,27 +1,27 @@
-# Agent handover — Sip The Soul (Phase-1 + V2 Wave 6)
+# Agent handover — Sip The Soul (Phase-1 + V2 Wave 7)
 
 ## Git
 
 - Phase-1 PR **#2** OPEN MERGEABLE `validate/virtual-cafe` → `main`. Do not merge/deploy.
-- Wave 1 `30a2b95` · Wave 2 `24b86d9` · Wave 3 `35bb8e8` · Wave 4 `efac656` · Wave 5 `99aca14`.
-- Wave 6 branch `feature/v2-wave6-integrations-finance` (unmerged). Isolated PHPUnit sqlite + MySQL `coffee_wave6_iso` only.
+- Wave 1 `30a2b95` · Wave 2 `24b86d9` · Wave 3 `35bb8e8` · Wave 4 `efac656` · Wave 5 `99aca14` · Wave 6 `e7a7c55`.
+- Wave 7 branch `feature/v2-wave7-enterprise-saas` (unmerged). Isolated PHPUnit sqlite + MySQL `coffee_wave7_iso` only.
 
 ## Phase-1 (preserve)
 
-Consume-on-accept. Financial refund does not restore inventory. Waiter auto-accept vs customer pending unchanged. F-007–F-010. F-018 Blade customer frozen.
+Consume-on-accept. Financial refund does not restore inventory. F-007–F-010. F-018 Blade customer frozen.
 
-## Waves 1–5 complete
+## Waves 1–6 complete
 
-Tenancy, POS money, inventory, floor devices, CRM. Reports `WAVE_1`–`WAVE_5_VALIDATION_REPORT.md`.
+Reports `WAVE_1`–`WAVE_6_VALIDATION_REPORT.md`.
 
-## V2 Wave 6 — **complete**
+## V2 Wave 7 — **complete**
 
-Integration registry (encrypted secrets, signed webhooks, jobs/retry), MENU-02–05, simulated aggregator inbox, settlement recon, GL/journals, simulated Tally + GST e-invoice readiness, simulated messaging. Gift A-B-A redemption ledger. Report: `WAVE_6_VALIDATION_REPORT.md`.
+HO console, brands/franchise, config inheritance, trials/renewal (simulated billing), consolidated outlet KPIs, saved reports, portability, audited platform tenant access (no payments), platform health. Report: `WAVE_7_VALIDATION_REPORT.md`.
 
-PHPUnit: **986 passed, 1 skipped**. Wave 6: **7 passed**. Isolated MySQL PASS.
+PHPUnit: **989 passed, 1 skipped**. Wave 7: **3 passed**. Isolated MySQL PASS.
 
-Next: TEN-03 HO console, live PSP/aggregators when contracts exist. TEN-07 waits F-009. No live IRP/Tally/WhatsApp marketing.
+Next: FIN-07/08, OFF-01/02, live PSP/aggregators. TEN-07 waits F-009.
 
 ## Rules
 
-No live payments, invented QR/GSTIN/prices/provider endpoints, PR merge, duplicate engines. Rollback: W1 `--step=6`, W2 `5`, W3 `4`, W4 `3`, W5 `2`, W6 `1`.
+No live payments, invented QR/GSTIN/prices/provider endpoints, PR merge, duplicate engines. Rollback: W1 `--step=7` … W7 `--step=1`.
