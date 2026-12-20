@@ -1,4 +1,4 @@
-# Agent handover — Sip The Soul (Phase-1 + V2 RC1)
+# Agent handover — Sip The Soul (Phase-1 + V2 RC1 + UAT demo)
 
 ## Git
 
@@ -25,6 +25,10 @@ Reports: `V2_FINAL_FEATURE_MATRIX.md`, `V2_BROWSER_E2E_REPORT.md`, `V2_SECURITY_
 Registry (executed): Existing **72** · Partial **8** · Missing **0** · External **8**.
 
 Verdict: **CONDITIONAL RC**. No main merge, no deploy, no live charges.
+
+## Isolated UAT/demo
+
+Reset: `php artisan v2:demo-uat --reset` on MySQL `coffee_v2_uat_iso` only. URL `http://127.0.0.1:9877`. Password `Demo-UAT-2026!`. Playwright UAT **11 passed**. Reports: `V2_UAT_REPORT.md`, `V2_DEMO_ACCESS_GUIDE.md`, `V2_RELEASE_BLOCKERS.md`.
 
 ## Rules
 

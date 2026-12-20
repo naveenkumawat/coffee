@@ -22,11 +22,16 @@ class MenuCatalogService implements MenuCatalogServiceInterface
 
     public function publicCatalog(): Collection
     {
-        return Cache::remember(
-            TenantCache::key(self::PUBLIC_MENU_CACHE_KEY),
-            now()->addMinutes((int) config('coffee.cache.menu_ttl', 15)),
-            fn () => $this->categories->activeWithItems(),
-        );
+        $key = TenantCache::key(self::PUBLIC_MENU_CACHE_KEY);
+        $cached = Cache::get($key);
+        if ($cached instanceof Collection) {
+            return $cached;
+        }
+
+        $fresh = $this->categories->activeWithItems();
+        Cache::put($key, $fresh, now()->addMinutes((int) config('coffee.cache.menu_ttl', 15)));
+
+        return $fresh;
     }
 
     public function featuredItems(): Collection

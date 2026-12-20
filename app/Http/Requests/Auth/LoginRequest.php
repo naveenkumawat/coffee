@@ -3,7 +3,9 @@
 namespace App\Http\Requests\Auth;
 
 use App\Http\Requests\AbstractRequest;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends AbstractRequest
@@ -19,13 +21,20 @@ class LoginRequest extends AbstractRequest
 
     public function authenticate(): void
     {
-        $credentials = $this->safe()->only(['email', 'password']);
-        $credentials['is_active'] = true;
+        $email = (string) $this->input('email');
+        $password = (string) $this->input('password');
 
-        if (! Auth::guard('admin')->attempt($credentials, (bool) $this->boolean('remember'))) {
+        $user = User::query()->withoutGlobalScopes()
+            ->where('email', $email)
+            ->where('is_active', true)
+            ->first();
+
+        if ($user === null || ! Hash::check($password, (string) $user->password)) {
             throw ValidationException::withMessages([
                 'email' => 'The provided credentials do not match our records.',
             ]);
         }
+
+        Auth::guard('admin')->login($user, (bool) $this->boolean('remember'));
     }
 }

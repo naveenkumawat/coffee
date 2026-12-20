@@ -13,6 +13,7 @@ use App\Services\Till\TillSessionServiceInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class TicketController extends Controller
 {
@@ -49,13 +50,19 @@ class TicketController extends Controller
             'promo_code' => ['nullable', 'string', 'max:64'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_variant_id' => ['required', 'integer'],
-            'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'items.*.quantity' => ['required', 'integer', 'min:0'],
         ]);
 
         $validated['items'] = array_values(array_filter(
             $validated['items'],
             fn (array $item): bool => (int) ($item['quantity'] ?? 0) > 0,
         ));
+
+        if ($validated['items'] === []) {
+            throw ValidationException::withMessages([
+                'items' => 'Add at least one item.',
+            ]);
+        }
 
         $order = $this->pos->createTicket($request->user('admin'), $validated, $till);
 
