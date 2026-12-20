@@ -218,7 +218,7 @@ class Wave2PosMoneyTest extends TestCase
 
     public function test_wave2_migration_rolls_back(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 4])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => 5])->assertSuccessful();
         $this->assertFalse(Schema::hasTable('till_sessions'));
         $this->artisan('migrate')->assertSuccessful();
         $this->assertTrue(Schema::hasTable('till_sessions'));

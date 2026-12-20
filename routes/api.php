@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\V1\Notification\OperationalNotificationController;
 use App\Http\Controllers\Api\V1\Realtime\RealtimePresenceController;
 use App\Http\Controllers\Api\V1\Waiter\WaiterDiningController;
 use App\Http\Controllers\Api\V1\Waiter\WaiterDiningServiceRequestController;
+use App\Http\Controllers\Api\Webhooks\AggregatorWebhookController;
 use App\Http\Controllers\Api\Webhooks\PaymentWebhookController;
 use App\Http\Middleware\AuthenticateNotificationRequest;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,7 @@ Route::prefix('webhooks')->name('api.webhooks.')->group(function (): void {
     Route::post('/payu', [PaymentWebhookController::class, 'payu'])->name('payu');
     Route::post('/paytm', [PaymentWebhookController::class, 'paytm'])->name('paytm');
     Route::post('/phonepe', [PaymentWebhookController::class, 'phonepe'])->name('phonepe');
+    Route::post('/aggregators/simulated', [AggregatorWebhookController::class, 'simulated'])->name('aggregators.simulated');
 });
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {

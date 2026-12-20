@@ -3,6 +3,7 @@
 namespace App\Services\Wallet;
 
 use App\Models\GiftCard;
+use App\Models\GiftCardRedemption;
 use App\Models\StoreCreditAccount;
 use App\Models\StoreCreditTransaction;
 use App\Models\User;
@@ -49,9 +50,9 @@ class StoreCreditService
     public function redeemGiftCard(string $code, string $amount, string $idempotencyKey): GiftCard
     {
         return DB::transaction(function () use ($code, $amount, $idempotencyKey): GiftCard {
-            $existing = GiftCard::query()->where('last_redemption_key', $idempotencyKey)->first();
-            if ($existing !== null) {
-                return $existing;
+            $prior = GiftCardRedemption::query()->where('idempotency_key', $idempotencyKey)->first();
+            if ($prior !== null) {
+                return GiftCard::query()->findOrFail($prior->gift_card_id);
             }
 
             $card = GiftCard::query()->where('code_hash', hash('sha256', $code))->lockForUpdate()->first();
@@ -70,6 +71,12 @@ class StoreCreditService
                 'status' => bccomp($remaining, '0', 2) === 0 ? 'depleted' : 'active',
                 'last_redemption_key' => $idempotencyKey,
             ])->save();
+
+            GiftCardRedemption::query()->create([
+                'gift_card_id' => $card->getKey(),
+                'amount' => $take,
+                'idempotency_key' => $idempotencyKey,
+            ]);
 
             return $card;
         });

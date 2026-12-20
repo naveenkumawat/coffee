@@ -1,6 +1,6 @@
 # Development roadmap V2
 
-**Mode:** Wave 5 implemented on `feature/v2-wave5-crm-marketing` (from Wave 4 `efac656`). Preserve Phase-1. No merge or deploy.
+**Mode:** Wave 6 implemented on `feature/v2-wave6-integrations-finance` (from Wave 5 `99aca14`). Preserve Phase-1. No merge or deploy.
 
 **Inputs:** `AGENT_HANDOVER.md`, `COMPETITIVE_FEATURE_MATRIX.md` (88 capabilities), `SUPPORT_SYSTEM_REQUIREMENTS.md`, `PLATFORM_ARCHITECTURE_V2.md`.
 
@@ -12,9 +12,9 @@
 
 | Status | Count | Share |
 | --- | --- | --- |
-| Existing (preserve) | 28 | 32% |
-| Partial (extend) | 21 | 24% |
-| Missing (build) | 31 | 35% |
+| Existing (preserve) | 33 | 38% |
+| Partial (extend) | 19 | 22% |
+| Missing (build) | 28 | 32% |
 | External dependency | 8 | 9% |
 | **Total** | **88** | 100% |
 
@@ -26,8 +26,7 @@
 | 3 | Supply chain (owner-reassigned) | INV-03–09, INV-05/06/07 | XL |
 | 4 | Floor devices | KDS-02, CAP-03, TOK-04, KSK-05, FLR-09, POS-04/09, OFF-03 | L |
 | 5 | CRM, loyalty, marketing | CRM-01–05/07 | L |
-| 6 | Menu channels | MENU-02–05 | L |
-| 6b | Growth integrations | PAY-03–06, CRM-06, RSV-07, FIN-05/06 | XL + External |
+| 6 | Integrations, menu, finance | MENU-02–05, PAY-03/05, FIN-05/06 (sim) | XL |
 | 7 | Scale ops | FIN-03/04/07/08, OFF-01/02/04, TEN-03/09, DDS-06, WCD-08 | XL |
 | 8 | Intelligence | AI-01/02/05, INV-10, CRM-07 surface | L |
 
@@ -160,33 +159,25 @@ See `WAVE_5_VALIDATION_REPORT.md`. PHPUnit **979 passed, 1 skipped**. Isolated M
 
 ---
 
-## Next — Menu channels (was Wave 5 remainder)
+## Wave 6 — Integrations, menu & finance — **complete**
 
-| ID | Status | Complexity |
-| --- | --- | --- |
-| MENU-02 Combos | Missing | L |
-| MENU-03 Channel price | Missing | M |
-| MENU-04 Channel availability | Partial | M |
-| MENU-05 HO push | Missing | L |
+See `WAVE_6_VALIDATION_REPORT.md`. PHPUnit **986 passed, 1 skipped**. Isolated MySQL `coffee_wave6_iso` PASS.
 
-**Depends:** TEN-02/03; keep consume-on-accept.
-
-**Acceptance:** Combo splits KOT; HO push conflict visible.
+MENU-02–05 done. PAY-05 settlement done. PAY-03/FIN-05/FIN-06/CRM-06 simulated only (External live). Gift A-B-A redemption ledger.
 
 ---
 
-## Later — P4 Integrations, delivery, live messaging
+## Later — live contracts still gated
 
 | ID | Status | Note |
 | --- | --- | --- |
-| PAY-03 Aggregators | External | Contract gate ARCH-D6 |
+| PAY-03 Live aggregators | External | Simulated inbox only |
 | PAY-04 Riders | External | |
-| PAY-05 Reconciliation | Partial | |
 | PAY-06 Dynamic UPI QR | External | |
-| CRM-06 WhatsApp e-bill | Partial/External | Simulated only in Wave 5 |
+| CRM-06 Live WhatsApp | Partial/External | Simulated messaging |
 | RSV-07 partner ingest | External | |
-| FIN-05 Tally/Zoho | External | |
-| FIN-06 E-invoice | External | |
+| FIN-05 Live Tally/Zoho | External | Simulated JSON export |
+| FIN-06 Live IRP | External | Simulated IRN |
 
 **Do not** build fake Zomato/Swiggy. Adapters behind contracts.
 

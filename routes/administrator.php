@@ -18,6 +18,7 @@ use App\Http\Controllers\Administrator\HomeSectionController;
 use App\Http\Controllers\Administrator\IngredientBrandController;
 use App\Http\Controllers\Administrator\IngredientCategoryController;
 use App\Http\Controllers\Administrator\IngredientController;
+use App\Http\Controllers\Administrator\IntegrationController;
 use App\Http\Controllers\Administrator\InventoryController;
 use App\Http\Controllers\Administrator\InventoryProductReportController;
 use App\Http\Controllers\Administrator\InventoryRefillRequestController;
@@ -97,6 +98,8 @@ Route::middleware(['auth:admin', 'role:owner,manager'])->group(function (): void
     Route::get('loyalty-operations/export/ledger', [LoyaltyOperationsController::class, 'exportLedger'])->name('loyalty-operations.export.ledger');
     Route::get('loyalty-operations/export/balances', [LoyaltyOperationsController::class, 'exportBalances'])->name('loyalty-operations.export.balances');
     Route::get('loyalty-operations/export/redemptions', [LoyaltyOperationsController::class, 'exportRedemptions'])->name('loyalty-operations.export.redemptions');
+    Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
+    Route::post('integrations/{connection}/ping', [IntegrationController::class, 'ping'])->name('integrations.ping');
     Route::get('crm', [CrmController::class, 'index'])->name('crm.index');
     Route::get('crm/{user}', [CrmController::class, 'show'])->name('crm.show');
 

@@ -1,7 +1,7 @@
 # Competitive feature matrix — Sip The Soul V2 vs Petpooja (public capabilities)
 
 **Planning cycle:** 2026-12-19  
-**Baseline:** Phase-1 + Waves 1–5 (`WAVE_5_VALIDATION_REPORT.md`). Do not copy competitor UI.  
+**Baseline:** Phase-1 + Waves 1–6 (`WAVE_6_VALIDATION_REPORT.md`). Do not copy competitor UI.  
 **Competitor method:** public product, pricing, marketplace, inventory, offline POS, SLA pages only. No proprietary UI, code, or branding copied.
 
 ## Status legend
@@ -37,13 +37,13 @@ Primary classification only (mixed Partial/External counted as External when the
 
 | Status | Count |
 | --- | --- |
-| Existing | 28 |
-| Partial | 21 |
-| Missing | 31 |
+| Existing | 33 |
+| Partial | 19 |
+| Missing | 28 |
 | External | 8 |
 | **Total catalogued** | **88** |
 
-Classification index: TEN 9 (1P/8M) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (2E/1P/3M) · INV 10 (9E/1X) · PAY 7 (1E/2P/1M/3X) · CRM 7 (6E/1X) · FIN 9 (2E/2P/3M/2X) · OFF 5 (1P/2M/2X) · AI 5 (3P/2M).
+Classification index: TEN 9 (1P/8M) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (6E) · INV 10 (9E/1X) · PAY 7 (2E/1P/1M/3X) · CRM 7 (6E/1X) · FIN 9 (2E/2P/3M/2X) · OFF 5 (1P/2M/2X) · AI 5 (3P/2M).
 
 Priority: P0 support + tenancy foundations; P1 POS money path; P2 floor/kitchen devices; P3 supply chain; P4 integrations/CRM depth; P5 reporting/workforce/offline; P6 AI.
 
@@ -459,36 +459,26 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### MENU-02 Combos / meals
 - **Priority:** P2  
-- **Status:** Missing  
-- **Competitor:** DDS “rotate combos”; billing discounts.  
-- **Existing:** Add-ons and promotions, not bundled SKUs with component KOTs.  
-- **Proposed:** Combo product type exploding to station tickets + recipe lines.  
-- **Acceptance:** Combo stock checks all components; KOT splits by station.  
+- **Status:** Existing  
+- **Existing:** `ComboService` component graph; unavailable components blocked. Station KOT split still uses each component product’s station.  
 - **Complexity:** L
 
 ### MENU-03 Channel pricing
 - **Priority:** P2  
-- **Status:** Missing  
-- **Competitor:** Online menu vs dine-in; aggregator centre (blog nine modules).  
-- **Existing:** Single price on product/variant.  
-- **Proposed:** Price book per channel: dine_in, takeaway, pwa, aggregator:{partner}.  
-- **Acceptance:** PWA and POS can disagree on price by design; order snapshots channel price.  
+- **Status:** Existing  
+- **Existing:** `channel_listings` price book per outlet × channel (`ChannelMenuService`).  
 - **Complexity:** M
 
 ### MENU-04 Channel availability
 - **Priority:** P2  
-- **Status:** Partial  
-- **Existing:** Product availability, café hours/closures, launch readiness.  
-- **Gap:** Per-channel 86, aggregator-only items.  
-- **Proposed:** Availability matrix outlet × channel × schedule.  
+- **Status:** Existing  
+- **Existing:** Channel listing availability + weekday/daily windows.  
 - **Complexity:** M
 
 ### MENU-05 HO menu push
 - **Priority:** P2  
-- **Status:** Missing  
-- **Competitor:** Head-office menu push (blog).  
-- **Dependencies:** TEN-03.  
-- **Proposed:** Catalog version publish to outlets; conflict if outlet dirty.  
+- **Status:** Existing  
+- **Existing:** `CatalogPushService` versions + dirty-outlet conflict. TEN-03 HO console still missing.  
 - **Complexity:** L
 
 ### MENU-06 Recipe costing
@@ -597,11 +587,8 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### PAY-03 Aggregator centre
 - **Priority:** P4  
-- **Status:** Missing / External  
-- **Competitor:** Zomato/Swiggy online orders; aggregator centre module; 70–150 integrations.  
-- **Existing:** Delivery address + disclaimer; no partner ingest.  
-- **Proposed:** Channel orders via certified adapters; menu mapping MENU-03.  
-- **Acceptance:** Aggregator order cannot bypass payment/stock rules; partner IDs stored.  
+- **Status:** Partial / External  
+- **Existing:** Simulated signed ingest + inbox lifecycle (`AggregatorInboxService`). No Zomato/Swiggy contracts.  
 - **Complexity:** XL
 
 ### PAY-04 Delivery / riders
@@ -614,10 +601,8 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### PAY-05 Reconciliation
 - **Priority:** P4  
-- **Status:** Partial  
-- **Competitor:** Zomato/Swiggy reconciliation (brochure mentions).  
-- **Existing:** Gateway duplicate webhooks; cancelled-after-pay flag for admin.  
-- **Proposed:** Settlement files vs `PaymentAttempt`; aggregator payout vs orders.  
+- **Status:** Existing  
+- **Existing:** `SettlementService` matched vs unmatched lines; discrepancy status. Live PSP files still External.  
 - **Complexity:** L
 
 ### PAY-06 Dynamic bill QR / Pay+ analog
@@ -674,9 +659,7 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 ### CRM-06 WhatsApp e-bill / CRM messaging
 - **Priority:** P4  
 - **Status:** Partial / External  
-- **Existing:** Transactional Meta WhatsApp + simulated marketing adapter (`marketing_dispatches`) with consent. No live marketing send.  
-- **Competitor:** WhatsApp integration + e-bill.  
-- **Proposed:** Approved templates for tax invoice / marketing when credentials exist.  
+- **Existing:** Transactional Meta WhatsApp + `SimulatedMessagingAdapter` (`messaging_dispatches`). No live marketing send.  
 - **Complexity:** S + External template approval
 
 ### CRM-07 Personalisation / recs (competitive extra)
@@ -719,16 +702,14 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### FIN-05 Accounting integrations
 - **Priority:** P5  
-- **Status:** Missing / External  
-- **Competitor:** Tally/Zoho (UAE Growth+); SAP/ERP Scale.  
-- **Proposed:** Journal export + connectors; chart of accounts mapping.  
+- **Status:** Partial / External  
+- **Existing:** Double-entry GL, expenses/payables/receivables journals, simulated Tally JSON export. No live Tally/Zoho.  
 - **Complexity:** L + External
 
 ### FIN-06 GST e-invoice
 - **Priority:** P5  
-- **Status:** Missing / External  
-- **Competitor:** E-invoice credits on Scale (blog).  
-- **Existing:** Tax calc + invoice PDF; no IRP.  
+- **Status:** Partial / External  
+- **Existing:** Simulated IRN documents (`GstEinvoiceService`). IRP and GSTIN (F-009) remain owner/external.  
 - **Complexity:** L + External
 
 ### FIN-07 Workforce (roster, attendance, payroll)
