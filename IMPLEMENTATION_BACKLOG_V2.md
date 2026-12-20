@@ -82,13 +82,19 @@ KDS-02, CAP-03, TOK-04, KSK-05, FLR-09, POS-04, RSV-07 (first-party), TEN-08 hea
 
 Remaining floor: DDS-06, WCD-08 hardware, OFF-03 live printers.
 
-## Wave 5 menu channels (was Wave 4)
+## Wave 5 CRM, loyalty & marketing — **done** on `feature/v2-wave5-crm-marketing`
+
+Evidence: `WAVE_5_VALIDATION_REPORT.md`. PHPUnit **979 passed, 1 skipped**.
+
+CRM-01 (360/RFM), CRM-02 (tiers/expiry/refund reverse), CRM-03 (simulated campaigns), CRM-04 (NPS tickets), CRM-05 (closed-loop wallet), CRM-07 (360 upsell). CRM-06 live WhatsApp remains External.
+
+## Next: menu channels
 
 MENU-02, MENU-03, MENU-04, MENU-05.
 
-## Wave 6 (X gated)
+## Later (X gated)
 
-PAY-03, PAY-04, PAY-05, PAY-06, CRM-01, CRM-04, CRM-05, CRM-06, FIN-05, FIN-06, RSV-07 partners.
+PAY-03, PAY-04, PAY-05, PAY-06, CRM-06, FIN-05, FIN-06, RSV-07 partners.
 
 ## Wave 7–8
 
@@ -100,6 +106,6 @@ Wave1 13 + Wave2 17 + Wave3 INV-03–09 + preserve 11 + later:
 TEN 9, SUP 10, POS 11, floor 9, MENU 6, INV 10, PAY 7, CRM 7, FIN 9, OFF 5, AI 5 = 88.  
 PAY-07 listed with POS-03 (same work).
 
-## Wave 1–4 non-goals
+## Wave 1–5 non-goals
 
 Marketplace, aggregators, offline node, print agent, IRP, Tally, kiosk hardware, AI assistant, inventing QR/GSTIN/prices, merging PR #2.

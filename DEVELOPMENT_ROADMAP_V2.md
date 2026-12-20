@@ -1,6 +1,6 @@
 # Development roadmap V2
 
-**Mode:** Wave 4 implemented on `feature/v2-wave4-floor-devices` (from Wave 3 `35bb8e8`). Preserve Phase-1. No merge or deploy.
+**Mode:** Wave 5 implemented on `feature/v2-wave5-crm-marketing` (from Wave 4 `efac656`). Preserve Phase-1. No merge or deploy.
 
 **Inputs:** `AGENT_HANDOVER.md`, `COMPETITIVE_FEATURE_MATRIX.md` (88 capabilities), `SUPPORT_SYSTEM_REQUIREMENTS.md`, `PLATFORM_ARCHITECTURE_V2.md`.
 
@@ -12,9 +12,9 @@
 
 | Status | Count | Share |
 | --- | --- | --- |
-| Existing (preserve) | 25 | 28% |
-| Partial (extend) | 23 | 26% |
-| Missing (build) | 32 | 36% |
+| Existing (preserve) | 28 | 32% |
+| Partial (extend) | 21 | 24% |
+| Missing (build) | 31 | 35% |
 | External dependency | 8 | 9% |
 | **Total** | **88** | 100% |
 
@@ -25,8 +25,9 @@
 | 2 | Outlets, plans, cashier money | TEN-02/04/07/08, POS-01–03/05–08/10–11, PAY-01/02/07, FIN-09, AI-03 | XL |
 | 3 | Supply chain (owner-reassigned) | INV-03–09, INV-05/06/07 | XL |
 | 4 | Floor devices | KDS-02, CAP-03, TOK-04, KSK-05, FLR-09, POS-04/09, OFF-03 | L |
-| 5 | Menu channels | MENU-02–05 | L |
-| 6 | Growth integrations | PAY-03–06, CRM-01/04–06, RSV-07, FIN-05/06 | XL + External |
+| 5 | CRM, loyalty, marketing | CRM-01–05/07 | L |
+| 6 | Menu channels | MENU-02–05 | L |
+| 6b | Growth integrations | PAY-03–06, CRM-06, RSV-07, FIN-05/06 | XL + External |
 | 7 | Scale ops | FIN-03/04/07/08, OFF-01/02/04, TEN-03/09, DDS-06, WCD-08 | XL |
 | 8 | Intelligence | AI-01/02/05, INV-10, CRM-07 surface | L |
 
@@ -139,7 +140,27 @@ See `WAVE_4_VALIDATION_REPORT.md`. PHPUnit **971 passed, 1 skipped**. Isolated M
 
 ---
 
-## Wave 5 — Menu channels (was Wave 4 remainder)
+## Wave 5 — CRM, loyalty & marketing — **complete**
+
+See `WAVE_5_VALIDATION_REPORT.md`. PHPUnit **979 passed, 1 skipped**. Isolated MySQL `coffee_wave5_iso` PASS.
+
+| ID | Status | Complexity |
+| --- | --- | --- |
+| CRM-01 Customer 360 / RFM | Done (guest merge deferred) | M |
+| CRM-02 Loyalty tiers/expiry/refund reverse | Done (same engine) | M |
+| CRM-03 Campaigns/referrals | Done (simulated marketing) | M |
+| CRM-04 Visit NPS + tickets | Done | S |
+| CRM-05 Store credit / gift / membership | Done (closed-loop) | L |
+| CRM-07 Recs in 360 | Done | S |
+| CRM-06 Live WhatsApp marketing | External | S |
+
+**Depends:** Existing loyalty/promotion/campaign/support engines; simulated adapters only.
+
+**Acceptance:** Lifecycle + BOGO conflict + concurrent/idempotent credit + refund reverse + opt-out + cross-tenant gift deny + ledger recon.
+
+---
+
+## Next — Menu channels (was Wave 5 remainder)
 
 | ID | Status | Complexity |
 | --- | --- | --- |
@@ -154,7 +175,7 @@ See `WAVE_4_VALIDATION_REPORT.md`. PHPUnit **971 passed, 1 skipped**. Isolated M
 
 ---
 
-## Wave 6 — P4 Integrations, delivery, CRM, marketing depth
+## Later — P4 Integrations, delivery, live messaging
 
 | ID | Status | Note |
 | --- | --- | --- |
@@ -162,10 +183,7 @@ See `WAVE_4_VALIDATION_REPORT.md`. PHPUnit **971 passed, 1 skipped**. Isolated M
 | PAY-04 Riders | External | |
 | PAY-05 Reconciliation | Partial | |
 | PAY-06 Dynamic UPI QR | External | |
-| CRM-01 Profile merge | Partial | |
-| CRM-04 Feedback QR | Partial | |
-| CRM-05 Wallet | Missing | New ledger, not loyalty mutation |
-| CRM-06 WhatsApp e-bill | Partial/External | |
+| CRM-06 WhatsApp e-bill | Partial/External | Simulated only in Wave 5 |
 | RSV-07 partner ingest | External | |
 | FIN-05 Tally/Zoho | External | |
 | FIN-06 E-invoice | External | |

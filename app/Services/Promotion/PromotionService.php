@@ -282,7 +282,7 @@ class PromotionService implements PromotionServiceInterface
             return null;
         }
 
-        return $this->calculateDiscountAmount($promotion, $eligibleSubtotal);
+        return $this->calculateDiscountAmount($promotion, $eligibleSubtotal, $items);
     }
 
     /**
@@ -319,9 +319,18 @@ class PromotionService implements PromotionServiceInterface
         return $total;
     }
 
-    protected function calculateDiscountAmount(Promotion $promotion, string $eligibleSubtotal): string
+    /**
+     * @param  list<array{product_id: ?int, product_category_id: ?int, quantity: int, unit_price: string, line_subtotal: string}>  $items
+     */
+    protected function calculateDiscountAmount(Promotion $promotion, string $eligibleSubtotal, array $items = []): string
     {
-        if ($promotion->discount_type === PromotionDiscountType::Fixed) {
+        $mechanic = (string) ($promotion->mechanic ?? 'standard');
+
+        if ($mechanic === 'bogo') {
+            $amount = $this->bogoDiscount($items);
+        } elseif ($mechanic === 'bundle') {
+            $amount = $this->bundleDiscount($promotion, $items, $eligibleSubtotal);
+        } elseif ($promotion->discount_type === PromotionDiscountType::Fixed) {
             $amount = $this->normalizeMoney((string) $promotion->discount_value);
         } else {
             $raw = bcdiv(bcmul($eligibleSubtotal, (string) $promotion->discount_value, 6), '100', 6);
@@ -340,6 +349,57 @@ class PromotionService implements PromotionServiceInterface
         }
 
         return bccomp($amount, '0', 2) < 0 ? '0.00' : $amount;
+    }
+
+    /**
+     * @param  list<array{product_id: ?int, product_category_id: ?int, quantity: int, unit_price: string, line_subtotal: string}>  $items
+     */
+    protected function bogoDiscount(array $items): string
+    {
+        $units = [];
+        foreach ($items as $item) {
+            $qty = max(1, (int) ($item['quantity'] ?? 1));
+            $unit = $this->normalizeMoney((string) ($item['unit_price'] ?? '0'));
+            for ($i = 0; $i < $qty; $i++) {
+                $units[] = $unit;
+            }
+        }
+
+        sort($units, SORT_STRING);
+        $freeCount = intdiv(count($units), 2);
+        $discount = '0.00';
+        for ($i = 0; $i < $freeCount; $i++) {
+            $discount = bcadd($discount, $units[$i], 2);
+        }
+
+        return $discount;
+    }
+
+    /**
+     * @param  list<array{product_id: ?int, product_category_id: ?int, quantity: int, unit_price: string, line_subtotal: string}>  $items
+     */
+    protected function bundleDiscount(Promotion $promotion, array $items, string $eligibleSubtotal): string
+    {
+        $required = $promotion->relationLoaded('products')
+            ? $promotion->products->pluck('id')->map(fn ($id): int => (int) $id)->all()
+            : $promotion->products()->pluck('products.id')->map(fn ($id): int => (int) $id)->all();
+
+        if ($required !== []) {
+            $present = collect($items)->pluck('product_id')->filter()->map(fn ($id): int => (int) $id)->unique()->all();
+            foreach ($required as $productId) {
+                if (! in_array($productId, $present, true)) {
+                    return '0.00';
+                }
+            }
+        }
+
+        if ($promotion->discount_type === PromotionDiscountType::Fixed) {
+            return $this->normalizeMoney((string) $promotion->discount_value);
+        }
+
+        $raw = bcdiv(bcmul($eligibleSubtotal, (string) $promotion->discount_value, 6), '100', 6);
+
+        return $this->roundMoney($raw);
     }
 
     /**

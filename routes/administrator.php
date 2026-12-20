@@ -8,6 +8,7 @@ use App\Http\Controllers\Administrator\CafeTableController;
 use App\Http\Controllers\Administrator\CampaignAnalyticsController;
 use App\Http\Controllers\Administrator\CampaignController;
 use App\Http\Controllers\Administrator\CmsPageController;
+use App\Http\Controllers\Administrator\CrmController;
 use App\Http\Controllers\Administrator\DashboardController;
 use App\Http\Controllers\Administrator\DeviceController;
 use App\Http\Controllers\Administrator\DiningSessionController;
@@ -96,6 +97,8 @@ Route::middleware(['auth:admin', 'role:owner,manager'])->group(function (): void
     Route::get('loyalty-operations/export/ledger', [LoyaltyOperationsController::class, 'exportLedger'])->name('loyalty-operations.export.ledger');
     Route::get('loyalty-operations/export/balances', [LoyaltyOperationsController::class, 'exportBalances'])->name('loyalty-operations.export.balances');
     Route::get('loyalty-operations/export/redemptions', [LoyaltyOperationsController::class, 'exportRedemptions'])->name('loyalty-operations.export.redemptions');
+    Route::get('crm', [CrmController::class, 'index'])->name('crm.index');
+    Route::get('crm/{user}', [CrmController::class, 'show'])->name('crm.show');
 
     Route::get('home-sections', [HomeSectionController::class, 'index'])->name('home-sections.index');
     Route::get('home-sections/create', [HomeSectionController::class, 'create'])->name('home-sections.create');

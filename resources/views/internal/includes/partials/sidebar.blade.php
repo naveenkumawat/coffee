@@ -107,6 +107,9 @@
                     $user?->canManageWebsiteSettings()
                         ? ['label' => 'Loyalty Operations', 'route' => 'administrator.loyalty-operations.index', 'pattern' => 'administrator.loyalty-operations.*', 'icon' => 'ki-chart-pie-4']
                         : null,
+                    $user?->canManageUsers()
+                        ? ['label' => 'Customer 360', 'route' => 'administrator.crm.index', 'pattern' => 'administrator.crm.*', 'icon' => 'ki-profile-user']
+                        : null,
                     $user?->canManageWebsiteSettings()
                         ? ['label' => 'Loyalty Rewards', 'route' => 'administrator.loyalty-rewards.index', 'pattern' => 'administrator.loyalty-rewards.*', 'icon' => 'ki-gift']
                         : null,

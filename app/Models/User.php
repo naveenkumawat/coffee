@@ -27,11 +27,11 @@ class User extends Authenticatable
 {
     use BelongsToTenant;
     use HasApiTokens;
+
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
     use HasPermissions;
-
     use HasRoles;
     use Notifiable;
     use SoftDeletes;
@@ -105,5 +105,10 @@ class User extends Authenticatable
     public function outletMemberships(): HasMany
     {
         return $this->hasMany(OutletMembership::class);
+    }
+
+    public function loyaltyAccount(): HasOne
+    {
+        return $this->hasOne(LoyaltyAccount::class, 'customer_id');
     }
 }

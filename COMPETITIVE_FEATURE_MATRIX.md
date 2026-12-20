@@ -1,7 +1,7 @@
 # Competitive feature matrix — Sip The Soul V2 vs Petpooja (public capabilities)
 
 **Planning cycle:** 2026-12-19  
-**Baseline:** Phase-1 + Waves 1–4 (`WAVE_4_VALIDATION_REPORT.md`). Do not copy competitor UI.  
+**Baseline:** Phase-1 + Waves 1–5 (`WAVE_5_VALIDATION_REPORT.md`). Do not copy competitor UI.  
 **Competitor method:** public product, pricing, marketplace, inventory, offline POS, SLA pages only. No proprietary UI, code, or branding copied.
 
 ## Status legend
@@ -37,13 +37,13 @@ Primary classification only (mixed Partial/External counted as External when the
 
 | Status | Count |
 | --- | --- |
-| Existing | 25 |
-| Partial | 23 |
-| Missing | 32 |
+| Existing | 28 |
+| Partial | 21 |
+| Missing | 31 |
 | External | 8 |
 | **Total catalogued** | **88** |
 
-Classification index: TEN 9 (1P/8M) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (2E/1P/3M) · INV 10 (9E/1X) · PAY 7 (1E/2P/1M/3X) · CRM 7 (3E/3P/1M) · FIN 9 (2E/2P/3M/2X) · OFF 5 (1P/2M/2X) · AI 5 (3P/2M).
+Classification index: TEN 9 (1P/8M) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (2E/1P/3M) · INV 10 (9E/1X) · PAY 7 (1E/2P/1M/3X) · CRM 7 (6E/1X) · FIN 9 (2E/2P/3M/2X) · OFF 5 (1P/2M/2X) · AI 5 (3P/2M).
 
 Priority: P0 support + tenancy foundations; P1 POS money path; P2 floor/kitchen devices; P3 supply chain; P4 integrations/CRM depth; P5 reporting/workforce/offline; P6 AI.
 
@@ -637,19 +637,17 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### CRM-01 Customer profile
 - **Priority:** P4  
-- **Status:** Partial  
+- **Status:** Existing  
 - **Competitor:** CRM across billing, online, website, Captain (blog); customer profiling (UAE).  
-- **Existing:** Users, addresses, ratings, behaviour, personalisation profiles.  
-- **Gap:** POS guest → CRM merge; HO single customer across outlets.  
-- **Proposed:** Tenant customer graph; optional phone merge with consent.  
+- **Existing:** Customer 360, tenant-scoped RFM, consent, data export (`CrmService`). POS guest merge still deferred.  
+- **Gap:** Optional phone merge with consent (not this wave).  
 - **Complexity:** M
 
 ### CRM-02 Loyalty
 - **Priority:** P4 (preserve)  
 - **Status:** Existing  
-- **Existing:** Ledger, rewards, P3 frozen (`docs/loyalty-architecture.md`). Out of scope: wallet, tiers, auto-expiry.  
+- **Existing:** Ledger, rewards, tiers, expiry, refund reversal on same `LoyaltyService`. Wallet is a separate closed-loop ledger (CRM-05).  
 - **Competitor:** Petpooja loyalty / WhatsApp loyalty (Growth+).  
-- **Proposed:** Keep engine; tenant-scope; later wallet as new module.  
 - **Complexity:** M scoping
 
 ### CRM-03 Referrals and campaigns
@@ -661,34 +659,30 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### CRM-04 Feedback
 - **Priority:** P4  
-- **Status:** Partial  
+- **Status:** Existing  
 - **Competitor:** Feedback app/QR (pricing, UAE Growth+).  
-- **Existing:** `ProductRating`.  
-- **Gap:** Visit-level NPS, QR on bill.  
-- **Proposed:** Feedback campaign linked to order/session.  
+- **Existing:** `ProductRating` + visit NPS (`VisitFeedbackService`) opening support tickets for detractors. QR-on-bill print later.  
 - **Complexity:** S
 
 ### CRM-05 Memberships / wallet
 - **Priority:** P5  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Virtual wallet WhatsApp (UAE Growth+).  
-- **Existing:** Explicitly out of loyalty freeze.  
-- **Proposed:** Separate wallet ledger; never mix with points without conversion rule.  
+- **Existing:** Closed-loop `StoreCreditService` (store credit, membership, gift cards). Merchant-scoped, non-withdrawable, no negative balances.  
 - **Complexity:** L
 
 ### CRM-06 WhatsApp e-bill / CRM messaging
 - **Priority:** P4  
 - **Status:** Partial / External  
-- **Existing:** Meta WhatsApp templates for transactional customer notify.  
+- **Existing:** Transactional Meta WhatsApp + simulated marketing adapter (`marketing_dispatches`) with consent. No live marketing send.  
 - **Competitor:** WhatsApp integration + e-bill.  
-- **Proposed:** Template for tax invoice link; marketing opt-in separate.  
+- **Proposed:** Approved templates for tax invoice / marketing when credentials exist.  
 - **Complexity:** S + External template approval
 
 ### CRM-07 Personalisation / recs (competitive extra)
 - **Priority:** P6  
 - **Status:** Existing (ahead of typical POS)  
-- **Existing:** Recommendation strategies, behaviour events, attribution.  
-- **Proposed:** Reuse for captain/kiosk upsell; do not rebuild.  
+- **Existing:** Recommendation strategies, behaviour events, attribution; Customer 360 upsell uses `post_order` context.  
 - **Complexity:** S
 
 ---

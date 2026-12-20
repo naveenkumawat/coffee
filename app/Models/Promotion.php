@@ -24,6 +24,7 @@ class Promotion extends AbstractModel
         'description',
         'type',
         'discount_type',
+        'mechanic',
         'discount_value',
         'starts_at',
         'ends_at',

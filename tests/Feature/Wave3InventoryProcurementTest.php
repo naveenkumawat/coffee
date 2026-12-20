@@ -225,7 +225,7 @@ class Wave3InventoryProcurementTest extends TestCase
 
     public function test_wave3_migration_rolls_back(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 2])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => 3])->assertSuccessful();
         $this->assertFalse(Schema::hasTable('suppliers'));
         $this->artisan('migrate')->assertSuccessful();
         $this->assertTrue(Schema::hasTable('purchase_orders'));

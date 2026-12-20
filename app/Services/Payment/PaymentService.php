@@ -13,6 +13,7 @@ use App\Models\OrderStatusHistory;
 use App\Models\PaymentAttempt;
 use App\Models\PaymentWebhookEvent;
 use App\Models\User;
+use App\Services\Loyalty\LoyaltyServiceInterface;
 use App\Services\Order\OrderServiceInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -501,6 +502,10 @@ class PaymentService implements PaymentServiceInterface
                     'subject_id' => $locked->getKey(),
                     'payload' => ['amount' => $amount, 'idempotency_key' => $key],
                 ]);
+
+                if (bccomp($amount, $refundable, 2) === 0 && $locked->customer_id !== null) {
+                    app(LoyaltyServiceInterface::class)->reverseOrderAward($locked, 'payment_refund');
+                }
 
                 return $attempt;
             });
