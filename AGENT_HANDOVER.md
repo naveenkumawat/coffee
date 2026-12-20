@@ -28,7 +28,9 @@ Verdict: **CONDITIONAL RC**. No main merge, no deploy, no live charges.
 
 ## Isolated UAT/demo
 
-Reset: `php artisan v2:demo-uat --reset` on MySQL `coffee_v2_uat_iso` only. URL `http://127.0.0.1:9877`. Password `Demo-UAT-2026!`. Playwright UAT **11 passed**. Reports: `V2_UAT_REPORT.md`, `V2_DEMO_ACCESS_GUIDE.md`, `V2_RELEASE_BLOCKERS.md`.
+Reset: `php artisan v2:demo-uat --reset` on MySQL `coffee_v2_uat_iso` only. URL `http://127.0.0.1:9877`. Password `Demo-UAT-2026!`. Playwright UAT **11 passed**. Reports: `V2_UAT_REPORT.md`, `V2_DEMO_ACCESS_GUIDE.md`, `V2_RELEASE_BLOCKERS.md`, `V2_RELEASE_MANIFEST.md`.
+
+Final PHPUnit **1008 passed, 1 skipped**. Verdict: **conditional software-pilot GO; production / main merge NO-GO**.
 
 ## Rules
 

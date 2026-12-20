@@ -28,6 +28,14 @@ Functional freeze: `release/v2.0.0-rc1`. No new feature waves. These IDs are **n
 | FIN-06 GST e-invoice | No IRP | GSTIN + IRP credentials | After TEN-07 |
 | OFF-04 Terminals / weighers | No card terminal/weigher | Hardware vendors | Do not fabricate |
 
+## Pilot classification
+
+**Mandatory live-customer / tax-collecting pilot blockers:** TEN-07; owner F-007–F-010 when those processes are used.
+
+**Optional (disable or keep software analog):** POS-10, DDS-06, WCD-08, PAY-02, FIN-03, OFF-03, OFF-05.
+
+**Post-pilot external:** INV-10, PAY-03, PAY-04, PAY-06, CRM-06, FIN-05, FIN-06, OFF-04.
+
 ## Production go-live also requires
 
 Approved `main` merge (not done), staging clone backup/restore of populated legacy data, contracted PSP, and owner legal identity. **Do not merge or deploy from this UAT.**
