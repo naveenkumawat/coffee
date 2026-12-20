@@ -197,7 +197,7 @@ Loyalty/referrals/campaigns: scope to tenant only this wave if not done in Wave 
 | TEN-09 Onboarding | Missing |
 | DDS-06 Boards | Partial |
 | WCD-08 Hardware webhook | Partial/External |
-| OFF-01/02 Offline POS node | Missing XL |
+| OFF-01/02 Offline POS node | **Done** Wave 8 (simulated 120h; not field cert) |
 | OFF-04 Other hardware | External |
 | OFF-05 PWA shell | Partial preserve |
 
@@ -224,7 +224,7 @@ Reuse recommendation/personalisation; no second ML platform required for V1 assi
 5. Outlet + device registry + entitlements.
 6. Isolation/IDOR tests; Phase-1 suite remains green.
 
-**Explicitly deferred:** aggregators, offline 5-day node, Tally/SAP, e-invoice IRP, Purchase Manager marketplace, kiosk hardware fleet, copying competitor SLA contacts.
+**Explicitly deferred:** aggregators, Electron/SQLite field node, Tally/SAP, e-invoice IRP, Purchase Manager marketplace, kiosk hardware fleet, copying competitor SLA contacts.
 
 **Preserve:** payment authority, consume-on-accept, dining auto-accept rules, loyalty ledger, virtual-café DB prefix, Blade customer freeze, no invented QR/GSTIN/prices.
 

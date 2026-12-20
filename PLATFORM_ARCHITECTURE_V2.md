@@ -182,19 +182,9 @@ Every adapter: idempotency key, signature verify, dead-letter, tenant map table 
 
 ## 12. Offline synchronization feasibility
 
-**Feasible** for counter billing if:
+**Wave 8 topology (ARCH-D8):** cloud gravity + optional outlet edge node. `edge_*` tables are the node’s persistent store (SQLite analog in this app). Catalog/tax downlink is authoritative. Cash bills/KOTs uplink with `event_id`; cloud rejects duplicates. Local stock is reserved; consume-once on sync with conflict receipts (no last-write-wins money). Cap **120 hours**. Customer PWA stays shell-only. Not on-prem data gravity; not five-day field certification.
 
-- Outlet has a **POS node** (browser+agent or desktop shell) with local SQLite/queue.
-- Catalog/prices downlink is authoritative from cloud.
-- Bills/KOTs uplink with client UUID; server rejects duplicates.
-- Inventory consume is **server-side on sync** or reserved locally with conflict report (cannot both be naive).
-- Cap offline duration (competitor public: 5 days) — we should set an explicit max and refuse new offline bills after.
-
-**Not feasible / not allowed:** treating customer PWA as offline POS; storing live payment success only on device.
-
-Phase-1 PWA SW stays shell-only.
-
-Competitor Offline POS is **on-prem data gravity**; our default is **cloud gravity**. Do not claim feature parity with on-prem until ARCH-D8 is “local node”.
+**Not feasible / not allowed:** treating customer PWA as offline POS; unverified UPI/card confirmation; offline PSP refunds.
 
 ---
 

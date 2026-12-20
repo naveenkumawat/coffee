@@ -1,7 +1,7 @@
 # Competitive feature matrix — Sip The Soul V2 vs Petpooja (public capabilities)
 
 **Planning cycle:** 2026-12-19  
-**Baseline:** Phase-1 + Waves 1–7 (`WAVE_7_VALIDATION_REPORT.md`). Do not copy competitor UI.  
+**Baseline:** Phase-1 + Waves 1–8 (`WAVE_8_VALIDATION_REPORT.md`). Do not copy competitor UI.  
 **Competitor method:** public product, pricing, marketplace, inventory, offline POS, SLA pages only. No proprietary UI, code, or branding copied.
 
 ## Status legend
@@ -37,13 +37,13 @@ Primary classification only (mixed Partial/External counted as External when the
 
 | Status | Count |
 | --- | --- |
-| Existing | 36 |
+| Existing | 38 |
 | Partial | 19 |
-| Missing | 25 |
+| Missing | 23 |
 | External | 8 |
 | **Total catalogued** | **88** |
 
-Classification index: TEN 9 (8E/1P) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (6E) · INV 10 (9E/1X) · PAY 7 (2E/1P/1M/3X) · CRM 7 (6E/1X) · FIN 9 (3E/2P/2M/2X) · OFF 5 (1P/2M/2X) · AI 5 (3P/2M).
+Classification index: TEN 9 (8E/1P) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (6E) · INV 10 (9E/1X) · PAY 7 (2E/1P/1M/3X) · CRM 7 (6E/1X) · FIN 9 (3E/2P/2M/2X) · OFF 5 (2E/1P/2X) · AI 5 (3P/2M).
 
 Priority: P0 support + tenancy foundations; P1 POS money path; P2 floor/kitchen devices; P3 supply chain; P4 integrations/CRM depth; P5 reporting/workforce/offline; P6 AI.
 
@@ -731,20 +731,19 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### OFF-01 Offline billing
 - **Priority:** P5  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** 5-day offline; Local/Electron builds; data on owner server (offline-pos).  
-- **Existing:** PWA offline **shell only**; backend authoritative (`docs/architecture.md`).  
-- **Gap:** Local bill queue, conflict, kitchen print without WAN.  
+- **Existing:** Outlet edge node (`edge_*`); cash-only bills with UUID/invoice seq; local KDS/tokens/print jobs; 120-hour cap. PWA remains shell-only. Simulated five-day clock, not field certification.  
+- **Gap:** Dedicated Electron/SQLite process and live ESC/POS.  
 - **Dependencies:** ARCH-D8.  
-- **Proposed:** Optional on-prem POS node syncing to cloud; not the customer PWA as source of truth.  
 - **Acceptance:** Offline bill gets UUID; sync idempotent; no double inventory.  
 - **Complexity:** XL
 
 ### OFF-02 Sync protocol
 - **Priority:** P5  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Menu downlink; bills stay local until reconnect (offline-pos).  
-- **Proposed:** Event log per outlet; vector clocks or monotonic `sync_seq`.  
+- **Existing:** Durable outbox/inbox, seq + `depends_on`, acks, retries, event_id dedup, no LWW for payments, consume-once stock keys, conflict receipts.  
 - **Complexity:** XL
 
 ### OFF-03 Printers and cash drawer

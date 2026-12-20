@@ -61,11 +61,11 @@ Wave 1 applied additive schema in app migrations (isolated PHPUnit only). Spike:
 - **Acceptance:** `coffee:realtime-health` remains; no fake uptime SLA in UI until owner sets number  
 
 ### ARCH-D8 Offline POS
-- **Status:** Approved in principle  
-- **Choice:** Cloud-first. Sync **interfaces** documented; no local billing node in Wave 1–2. Customer PWA stays shell-offline.  
+- **Status:** Implemented Wave 8 (cloud-first edge node)  
+- **Choice:** Cloud remains system of record. Optional outlet edge node persists catalog, cash bills, tokens and KDS locally (`edge_*` store analog). Sync uses outbox/inbox, UUIDs, consume-once allocations. Cash-only while offline. Customer PWA stays shell-offline. Not on-prem data gravity; not a 5-day real-world certification.  
 - **Alternatives:** On-prem data gravity (competitor offline POS)  
-- **Risk:** Treating PWA as POS  
-- **Acceptance:** No offline capture of payments in Wave 1–2  
+- **Risk:** Treating PWA as POS; last-write-wins money  
+- **Acceptance:** Offline cash UUID bills; idempotent sync; no duplicate inventory consume; no unverified UPI/card or offline PSP refunds  
 
 ### ARCH-D9 Print
 - **Status:** Engineering freeze — Wave 3  

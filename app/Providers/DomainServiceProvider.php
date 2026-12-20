@@ -40,6 +40,10 @@ use App\Services\Dining\DiningServiceRequestServiceInterface;
 use App\Services\Dining\DiningSessionService;
 use App\Services\Dining\DiningSessionServiceInterface;
 use App\Services\Display\TokenBoardService;
+use App\Services\Edge\EdgeCatalogService;
+use App\Services\Edge\EdgeNodeService;
+use App\Services\Edge\EdgePosService;
+use App\Services\Edge\EdgeSyncService;
 use App\Services\Entitlement\EntitlementService;
 use App\Services\Entitlement\EntitlementServiceInterface;
 use App\Services\Favourite\FavouriteService;
@@ -316,5 +320,9 @@ class DomainServiceProvider extends ServiceProvider
         $this->app->bind(TenantAccessService::class, TenantAccessService::class);
         $this->app->bind(PlatformHealthService::class, PlatformHealthService::class);
         $this->app->bind(ConsolidatedReportingService::class, ConsolidatedReportingService::class);
+        $this->app->bind(EdgeCatalogService::class, EdgeCatalogService::class);
+        $this->app->bind(EdgeNodeService::class, EdgeNodeService::class);
+        $this->app->bind(EdgePosService::class, EdgePosService::class);
+        $this->app->bind(EdgeSyncService::class, EdgeSyncService::class);
     }
 }

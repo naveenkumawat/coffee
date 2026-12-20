@@ -123,6 +123,9 @@
                         ? ['label' => 'Head office', 'route' => 'administrator.head-office.index', 'pattern' => 'administrator.head-office.*', 'icon' => 'ki-abstract-44']
                         : null,
                     $user?->canManageWebsiteSettings()
+                        ? ['label' => 'Outlet edge', 'route' => 'administrator.edge-sync.index', 'pattern' => 'administrator.edge-sync.*', 'icon' => 'ki-abstract-26']
+                        : null,
+                    $user?->canManageWebsiteSettings()
                         ? ['label' => 'Audience Segments', 'route' => 'administrator.segments.index', 'pattern' => 'administrator.segments.*', 'icon' => 'ki-people']
                         : null,
                     $user?->canManageWebsiteSettings()
