@@ -46,6 +46,7 @@ use App\Http\Controllers\Administrator\SupportTicketController;
 use App\Http\Controllers\Administrator\TenantSettingsController;
 use App\Http\Controllers\Administrator\UserController;
 use App\Http\Controllers\Administrator\WebsiteSettingController;
+use App\Http\Controllers\Administrator\WorkforceController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Internal\DocumentationController;
 use App\Http\Controllers\Internal\StaffNotificationController;
@@ -101,6 +102,7 @@ Route::middleware(['auth:admin', 'role:owner,manager'])->group(function (): void
     Route::get('loyalty-operations/export/balances', [LoyaltyOperationsController::class, 'exportBalances'])->name('loyalty-operations.export.balances');
     Route::get('loyalty-operations/export/redemptions', [LoyaltyOperationsController::class, 'exportRedemptions'])->name('loyalty-operations.export.redemptions');
     Route::get('head-office', [HeadOfficeController::class, 'index'])->name('head-office.index');
+    Route::get('workforce', [WorkforceController::class, 'index'])->name('workforce.index');
     Route::get('edge-sync', [EdgeSyncController::class, 'index'])->name('edge-sync.index');
     Route::post('edge-sync/reconnect', [EdgeSyncController::class, 'reconnect'])->name('edge-sync.reconnect');
     Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');

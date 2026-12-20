@@ -125,6 +125,9 @@
                     $user?->canManageWebsiteSettings()
                         ? ['label' => 'Outlet edge', 'route' => 'administrator.edge-sync.index', 'pattern' => 'administrator.edge-sync.*', 'icon' => 'ki-abstract-26']
                         : null,
+                    $user?->hasPermission('hr.manage')
+                        ? ['label' => 'Workforce', 'route' => 'administrator.workforce.index', 'pattern' => 'administrator.workforce.*', 'icon' => 'ki-people']
+                        : null,
                     $user?->canManageWebsiteSettings()
                         ? ['label' => 'Audience Segments', 'route' => 'administrator.segments.index', 'pattern' => 'administrator.segments.*', 'icon' => 'ki-people']
                         : null,

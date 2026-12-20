@@ -185,7 +185,7 @@ class Wave1TenancyIsolationTest extends TestCase
 
     public function test_wave1_migration_rolls_back_and_reapplies(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 8])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => 9])->assertSuccessful();
         $this->assertFalse(Schema::hasTable('tenants'));
         $this->artisan('migrate')->assertSuccessful();
         $this->assertTrue(Schema::hasTable('tenants'));

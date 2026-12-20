@@ -191,8 +191,8 @@ Loyalty/referrals/campaigns: scope to tenant only this wave if not done in Wave 
 | --- | --- |
 | FIN-03 Report catalogue growth | Partial |
 | FIN-04 Dynamic reports | Missing |
-| FIN-07 Workforce | Missing |
-| FIN-08 Tasks (not tickets) | Missing |
+| FIN-07 Workforce | **Done** Wave 9 (configurable payroll; not legal compliance) |
+| FIN-08 Tasks (not tickets) | **Done** Wave 9 |
 | TEN-03 HO console | Missing |
 | TEN-09 Onboarding | Missing |
 | DDS-06 Boards | Partial |

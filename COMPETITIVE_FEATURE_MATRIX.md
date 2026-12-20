@@ -1,7 +1,7 @@
 # Competitive feature matrix — Sip The Soul V2 vs Petpooja (public capabilities)
 
 **Planning cycle:** 2026-12-19  
-**Baseline:** Phase-1 + Waves 1–8 (`WAVE_8_VALIDATION_REPORT.md`). Do not copy competitor UI.  
+**Baseline:** Phase-1 + Waves 1–9 (`WAVE_9_VALIDATION_REPORT.md`). Do not copy competitor UI.  
 **Competitor method:** public product, pricing, marketplace, inventory, offline POS, SLA pages only. No proprietary UI, code, or branding copied.
 
 ## Status legend
@@ -37,13 +37,13 @@ Primary classification only (mixed Partial/External counted as External when the
 
 | Status | Count |
 | --- | --- |
-| Existing | 38 |
+| Existing | 40 |
 | Partial | 19 |
-| Missing | 23 |
+| Missing | 21 |
 | External | 8 |
 | **Total catalogued** | **88** |
 
-Classification index: TEN 9 (8E/1P) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (6E) · INV 10 (9E/1X) · PAY 7 (2E/1P/1M/3X) · CRM 7 (6E/1X) · FIN 9 (3E/2P/2M/2X) · OFF 5 (2E/1P/2X) · AI 5 (3P/2M).
+Classification index: TEN 9 (8E/1P) · SUP 10 (2P/8M) · POS 11 (7P/4M) · Floor 9 (7E/2P) · MENU 6 (6E) · INV 10 (9E/1X) · PAY 7 (2E/1P/1M/3X) · CRM 7 (6E/1X) · FIN 9 (5E/2P/2X) · OFF 5 (2E/1P/2X) · AI 5 (3P/2M).
 
 Priority: P0 support + tenancy foundations; P1 POS money path; P2 floor/kitchen devices; P3 supply chain; P4 integrations/CRM depth; P5 reporting/workforce/offline; P6 AI.
 
@@ -703,17 +703,16 @@ Each capability has: **ID**, **priority**, **status**, **competitor evidence**, 
 
 ### FIN-07 Workforce (roster, attendance, payroll)
 - **Priority:** P5  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Task management (UAE Growth+); user rights.  
-- **Existing:** Users, roles, presence heartbeat (ops), not HR.  
-- **Proposed:** Shifts, clock-in optional; payroll export later.  
+- **Existing:** Employee profiles, shifts (overnight), attendance + approved corrections, leave/holidays, configurable payroll rules, payslip snapshots, recorded (not banked) payments, expenses via existing GL. **Not** a legal-compliance claim.  
 - **Complexity:** L
 
 ### FIN-08 Task management
 - **Priority:** P5  
-- **Status:** Missing  
+- **Status:** Existing  
 - **Competitor:** Task management (UAE).  
-- **Proposed:** Outlet checklists (opening/closing) distinct from support tickets.  
+- **Existing:** Recurring outlet checklists (`hr_tasks`) distinct from support tickets.  
 - **Complexity:** M
 
 ### FIN-09 Staff action audit

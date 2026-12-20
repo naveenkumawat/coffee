@@ -15,3 +15,4 @@ Route::prefix('platform')->name('platform.')->group(base_path('routes/platform.p
 Route::prefix('cashier')->name('cashier.')->group(base_path('routes/cashier.php'));
 Route::middleware('web')->group(base_path('routes/floor.php'));
 Route::prefix('edge')->name('edge.')->group(base_path('routes/edge.php'));
+Route::prefix('workforce')->name('workforce.')->middleware('auth:admin')->group(base_path('routes/workforce.php'));

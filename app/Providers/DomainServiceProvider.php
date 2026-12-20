@@ -199,6 +199,10 @@ use App\Services\Wallet\StoreCreditService;
 use App\Services\WebsiteSetting\WebsiteSettingService;
 use App\Services\WebsiteSetting\WebsiteSettingServiceInterface;
 use App\Services\WhatsApp\MetaWhatsAppCloudProvider;
+use App\Services\Workforce\PayrollService;
+use App\Services\Workforce\WorkforceReportingService;
+use App\Services\Workforce\WorkforceService;
+use App\Services\Workforce\WorkforceTaskService;
 use App\Support\Tenant\TenantContext;
 use Illuminate\Support\ServiceProvider;
 
@@ -324,5 +328,9 @@ class DomainServiceProvider extends ServiceProvider
         $this->app->bind(EdgeNodeService::class, EdgeNodeService::class);
         $this->app->bind(EdgePosService::class, EdgePosService::class);
         $this->app->bind(EdgeSyncService::class, EdgeSyncService::class);
+        $this->app->bind(WorkforceService::class, WorkforceService::class);
+        $this->app->bind(PayrollService::class, PayrollService::class);
+        $this->app->bind(WorkforceTaskService::class, WorkforceTaskService::class);
+        $this->app->bind(WorkforceReportingService::class, WorkforceReportingService::class);
     }
 }

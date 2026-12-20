@@ -175,7 +175,7 @@ class Wave6IntegrationsFinanceTest extends TestCase
 
     public function test_wave6_migration_rolls_back(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 3])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => 4])->assertSuccessful();
         $this->assertFalse(Schema::hasTable('journal_entries'));
         $this->artisan('migrate')->assertSuccessful();
         $this->assertTrue(Schema::hasTable('gift_card_redemptions'));

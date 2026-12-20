@@ -110,9 +110,13 @@ Evidence: `WAVE_8_VALIDATION_REPORT.md`.
 
 OFF-01 cash-only edge billing (120h cap, simulated). OFF-02 durable sync. OFF-05 PWA shell preserved. OFF-03/04 still External/partial hardware.
 
-## Wave 7–8 remaining
+## Wave 9 Workforce & HR — **done** on `feature/v2-wave9-workforce-hr`
 
-FIN-03, FIN-07, FIN-08, OFF-04, AI-01, AI-02, AI-05, INV-10(X).
+Evidence: `WAVE_9_VALIDATION_REPORT.md`. FIN-07/FIN-08.
+
+## Remaining after Wave 9
+
+FIN-03 (80+ catalogue), OFF-04, AI-01, AI-02, AI-05, INV-10(X).
 
 ## Count check
 
@@ -120,6 +124,6 @@ Wave1 13 + Wave2 17 + Wave3 INV-03–09 + preserve 11 + later:
 TEN 9, SUP 10, POS 11, floor 9, MENU 6, INV 10, PAY 7, CRM 7, FIN 9, OFF 5, AI 5 = 88.  
 PAY-07 listed with POS-03 (same work).
 
-## Wave 1–8 non-goals
+## Wave 1–9 non-goals
 
 Marketplace, aggregators, live print agent, IRP, Tally, kiosk hardware, AI assistant, inventing QR/GSTIN/prices, merging PR #2, five-day field certification.

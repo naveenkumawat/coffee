@@ -24,6 +24,8 @@ class LedgerService
             '4000' => ['Sales', 'income'],
             '5000' => ['COGS', 'expense'],
             '5100' => ['Opex', 'expense'],
+            '5200' => ['Wages', 'expense'],
+            '2200' => ['Payroll payable', 'liability'],
         ];
 
         $accounts = [];

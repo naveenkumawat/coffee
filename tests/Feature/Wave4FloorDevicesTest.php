@@ -237,7 +237,7 @@ class Wave4FloorDevicesTest extends TestCase
 
     public function test_wave4_migration_rolls_back(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 5])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => 6])->assertSuccessful();
         $this->assertFalse(Schema::hasTable('print_jobs'));
         $this->artisan('migrate')->assertSuccessful();
         $this->assertTrue(Schema::hasTable('print_jobs'));
