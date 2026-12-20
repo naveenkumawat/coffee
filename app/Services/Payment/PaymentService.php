@@ -15,6 +15,7 @@ use App\Models\PaymentWebhookEvent;
 use App\Models\User;
 use App\Services\Loyalty\LoyaltyServiceInterface;
 use App\Services\Order\OrderServiceInterface;
+use App\Services\Security\FraudGuardService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -28,6 +29,7 @@ class PaymentService implements PaymentServiceInterface
         protected PaymentGatewayManager $gateways,
         protected PaymentEligibilityServiceInterface $eligibility,
         protected OrderServiceInterface $orders,
+        protected FraudGuardService $fraud,
     ) {}
 
     /**
@@ -443,6 +445,8 @@ class PaymentService implements PaymentServiceInterface
                 'amount' => 'A positive refund amount and idempotency key are required.',
             ]);
         }
+
+        $this->fraud->assertRefundVelocity($actor);
 
         try {
             return DB::transaction(function () use ($order, $actor, $refund, $amount, $key): PaymentAttempt {

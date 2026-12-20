@@ -3,11 +3,13 @@
 use App\Http\Controllers\Floor\FloorPlanController;
 use App\Http\Controllers\Floor\KdsController;
 use App\Http\Controllers\Floor\KioskController;
+use App\Http\Controllers\Floor\MenuBoardController;
 use App\Http\Controllers\Floor\PrintJobController;
 use App\Http\Controllers\Floor\TokenBoardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/display/tokens', [TokenBoardController::class, 'show'])->name('display.tokens');
+Route::get('/display/menu', [MenuBoardController::class, 'show'])->name('display.menu');
 Route::get('/display/tokens.json', [TokenBoardController::class, 'json'])->name('display.tokens.json');
 
 Route::get('/kiosk', [KioskController::class, 'show'])->name('kiosk.show');

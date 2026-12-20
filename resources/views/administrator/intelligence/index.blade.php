@@ -11,6 +11,10 @@
         <button class="btn btn-primary" type="submit">Ask</button>
     </form>
     @if (session('assistant'))
-        <div class="card p-4 mt-4">{{ session('assistant') }}</div>
+        <div class="card p-4 mt-4" role="status">{{ session('assistant') }}</div>
+    @endif
+    @if (session('blocked'))
+        <p class="alert alert-danger" role="alert">That question was blocked.</p>
     @endif
 @endsection
+

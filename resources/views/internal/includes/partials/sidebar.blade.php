@@ -132,6 +132,9 @@
                         ? ['label' => 'Intelligence', 'route' => 'administrator.intelligence.index', 'pattern' => 'administrator.intelligence.*', 'icon' => 'ki-chart-simple']
                         : null,
                     $user?->canManageWebsiteSettings()
+                        ? ['label' => 'Named reports', 'route' => 'administrator.reports.named.index', 'pattern' => 'administrator.reports.named.*', 'icon' => 'ki-document']
+                        : null,
+                    $user?->canManageWebsiteSettings()
                         ? ['label' => 'Audience Segments', 'route' => 'administrator.segments.index', 'pattern' => 'administrator.segments.*', 'icon' => 'ki-people']
                         : null,
                     $user?->canManageWebsiteSettings()

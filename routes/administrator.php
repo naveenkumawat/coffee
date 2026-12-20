@@ -29,6 +29,7 @@ use App\Http\Controllers\Administrator\LoyaltyOperationsController;
 use App\Http\Controllers\Administrator\LoyaltyRewardController;
 use App\Http\Controllers\Administrator\MenuCategoryController;
 use App\Http\Controllers\Administrator\MenuItemController;
+use App\Http\Controllers\Administrator\NamedReportController;
 use App\Http\Controllers\Administrator\OperationalPerformanceReportController;
 use App\Http\Controllers\Administrator\OrderController;
 use App\Http\Controllers\Administrator\ProcurementController;
@@ -104,6 +105,7 @@ Route::middleware(['auth:admin', 'role:owner,manager'])->group(function (): void
     Route::get('loyalty-operations/export/redemptions', [LoyaltyOperationsController::class, 'exportRedemptions'])->name('loyalty-operations.export.redemptions');
     Route::get('head-office', [HeadOfficeController::class, 'index'])->name('head-office.index');
     Route::get('workforce', [WorkforceController::class, 'index'])->name('workforce.index');
+    Route::get('reports/named', [NamedReportController::class, 'index'])->name('reports.named.index');
     Route::get('intelligence', [IntelligenceController::class, 'index'])->name('intelligence.index');
     Route::post('intelligence/ask', [IntelligenceController::class, 'ask'])->name('intelligence.ask');
     Route::get('edge-sync', [EdgeSyncController::class, 'index'])->name('edge-sync.index');
