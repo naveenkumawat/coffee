@@ -2,19 +2,26 @@
 
 use App\Http\Controllers\Administrator\AddOnController;
 use App\Http\Controllers\Administrator\AudienceSegmentController;
+use App\Http\Controllers\Administrator\AuditReportController;
 use App\Http\Controllers\Administrator\CafeScheduleController;
 use App\Http\Controllers\Administrator\CafeTableController;
 use App\Http\Controllers\Administrator\CampaignAnalyticsController;
 use App\Http\Controllers\Administrator\CampaignController;
 use App\Http\Controllers\Administrator\CmsPageController;
+use App\Http\Controllers\Administrator\CrmController;
 use App\Http\Controllers\Administrator\DashboardController;
+use App\Http\Controllers\Administrator\DeviceController;
 use App\Http\Controllers\Administrator\DiningSessionController;
+use App\Http\Controllers\Administrator\EdgeSyncController;
 use App\Http\Controllers\Administrator\FinancialReportController;
+use App\Http\Controllers\Administrator\HeadOfficeController;
 use App\Http\Controllers\Administrator\HeroController;
 use App\Http\Controllers\Administrator\HomeSectionController;
 use App\Http\Controllers\Administrator\IngredientBrandController;
 use App\Http\Controllers\Administrator\IngredientCategoryController;
 use App\Http\Controllers\Administrator\IngredientController;
+use App\Http\Controllers\Administrator\IntegrationController;
+use App\Http\Controllers\Administrator\IntelligenceController;
 use App\Http\Controllers\Administrator\InventoryController;
 use App\Http\Controllers\Administrator\InventoryProductReportController;
 use App\Http\Controllers\Administrator\InventoryRefillRequestController;
@@ -22,8 +29,10 @@ use App\Http\Controllers\Administrator\LoyaltyOperationsController;
 use App\Http\Controllers\Administrator\LoyaltyRewardController;
 use App\Http\Controllers\Administrator\MenuCategoryController;
 use App\Http\Controllers\Administrator\MenuItemController;
+use App\Http\Controllers\Administrator\NamedReportController;
 use App\Http\Controllers\Administrator\OperationalPerformanceReportController;
 use App\Http\Controllers\Administrator\OrderController;
+use App\Http\Controllers\Administrator\ProcurementController;
 use App\Http\Controllers\Administrator\ProductCategoryController;
 use App\Http\Controllers\Administrator\ProductController;
 use App\Http\Controllers\Administrator\ProductFlavourController;
@@ -35,8 +44,11 @@ use App\Http\Controllers\Administrator\RecipeController;
 use App\Http\Controllers\Administrator\RecommendationAnalyticsController;
 use App\Http\Controllers\Administrator\ReferralController;
 use App\Http\Controllers\Administrator\SocialLinkController;
+use App\Http\Controllers\Administrator\SupportTicketController;
+use App\Http\Controllers\Administrator\TenantSettingsController;
 use App\Http\Controllers\Administrator\UserController;
 use App\Http\Controllers\Administrator\WebsiteSettingController;
+use App\Http\Controllers\Administrator\WorkforceController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Internal\DocumentationController;
 use App\Http\Controllers\Internal\StaffNotificationController;
@@ -72,6 +84,10 @@ Route::middleware(['auth:admin', 'role:owner,manager'])->group(function (): void
         ->name('documentation.show');
 
     Route::get('reports/financial', [FinancialReportController::class, 'index'])->name('reports.financial.index');
+    Route::get('reports/audit', [AuditReportController::class, 'index'])->name('reports.audit.index');
+    Route::get('devices', [DeviceController::class, 'index'])->name('devices.index');
+    Route::post('devices', [DeviceController::class, 'store'])->name('devices.store');
+    Route::post('devices/{device}/revoke', [DeviceController::class, 'revoke'])->name('devices.revoke');
     Route::get('reports/financial/export', [FinancialReportController::class, 'export'])->name('reports.financial.export');
     Route::get('reports/recommendations', [RecommendationAnalyticsController::class, 'index'])->name('reports.recommendations.index');
     Route::get('reports/campaigns', [CampaignAnalyticsController::class, 'index'])->name('reports.campaigns.index');
@@ -87,6 +103,17 @@ Route::middleware(['auth:admin', 'role:owner,manager'])->group(function (): void
     Route::get('loyalty-operations/export/ledger', [LoyaltyOperationsController::class, 'exportLedger'])->name('loyalty-operations.export.ledger');
     Route::get('loyalty-operations/export/balances', [LoyaltyOperationsController::class, 'exportBalances'])->name('loyalty-operations.export.balances');
     Route::get('loyalty-operations/export/redemptions', [LoyaltyOperationsController::class, 'exportRedemptions'])->name('loyalty-operations.export.redemptions');
+    Route::get('head-office', [HeadOfficeController::class, 'index'])->name('head-office.index');
+    Route::get('workforce', [WorkforceController::class, 'index'])->name('workforce.index');
+    Route::get('reports/named', [NamedReportController::class, 'index'])->name('reports.named.index');
+    Route::get('intelligence', [IntelligenceController::class, 'index'])->name('intelligence.index');
+    Route::post('intelligence/ask', [IntelligenceController::class, 'ask'])->name('intelligence.ask');
+    Route::get('edge-sync', [EdgeSyncController::class, 'index'])->name('edge-sync.index');
+    Route::post('edge-sync/reconnect', [EdgeSyncController::class, 'reconnect'])->name('edge-sync.reconnect');
+    Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
+    Route::post('integrations/{connection}/ping', [IntegrationController::class, 'ping'])->name('integrations.ping');
+    Route::get('crm', [CrmController::class, 'index'])->name('crm.index');
+    Route::get('crm/{user}', [CrmController::class, 'show'])->name('crm.show');
 
     Route::get('home-sections', [HomeSectionController::class, 'index'])->name('home-sections.index');
     Route::get('home-sections/create', [HomeSectionController::class, 'create'])->name('home-sections.create');
@@ -195,6 +222,8 @@ Route::middleware(['auth:admin', 'role:owner,manager'])->group(function (): void
     Route::get('inventory/refill-requests/{inventoryRefillRequest}', [InventoryRefillRequestController::class, 'show'])->name('inventory.refill-requests.show');
     Route::patch('inventory/refill-requests/{inventoryRefillRequest}/approve', [InventoryRefillRequestController::class, 'approve'])->name('inventory.refill-requests.approve');
     Route::patch('inventory/refill-requests/{inventoryRefillRequest}/reject', [InventoryRefillRequestController::class, 'reject'])->name('inventory.refill-requests.reject');
+    Route::get('procurement', [ProcurementController::class, 'index'])->name('procurement.index');
+    Route::post('procurement/suppliers', [ProcurementController::class, 'storeSupplier'])->name('procurement.suppliers.store');
 
     Route::resource('users', UserController::class);
     Route::post('users/{user}/block-ordering', [UserController::class, 'blockOrdering'])->name('users.block-ordering');
@@ -283,6 +312,15 @@ Route::middleware(['auth:admin', 'role:owner,manager'])->group(function (): void
     Route::delete('cafe-schedule/closures/{cafe_closure}', [CafeScheduleController::class, 'destroyClosure'])->name('cafe-schedule.closures.destroy');
     Route::post('cafe-schedule/close-ordering', [CafeScheduleController::class, 'closeOrdering'])->name('cafe-schedule.close');
     Route::post('cafe-schedule/reopen-ordering', [CafeScheduleController::class, 'reopenOrdering'])->name('cafe-schedule.reopen');
+
+    Route::get('support', [SupportTicketController::class, 'index'])->name('support.index');
+    Route::post('support', [SupportTicketController::class, 'store'])->name('support.store');
+    Route::get('support/{ticket}', [SupportTicketController::class, 'show'])->name('support.show');
+    Route::post('support/{ticket}/reply', [SupportTicketController::class, 'reply'])->name('support.reply');
+    Route::post('support/{ticket}/resolve', [SupportTicketController::class, 'resolve'])->name('support.resolve');
+    Route::get('tenant', [TenantSettingsController::class, 'edit'])->name('tenant.edit');
+    Route::put('tenant', [TenantSettingsController::class, 'update'])->name('tenant.update');
+    Route::post('outlets', [TenantSettingsController::class, 'storeOutlet'])->name('outlets.store');
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
         ->defaults('panel', 'administrator')

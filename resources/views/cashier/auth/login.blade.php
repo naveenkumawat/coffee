@@ -1,0 +1,1 @@
+@extends('cashier.layouts.auth')

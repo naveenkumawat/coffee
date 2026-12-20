@@ -52,6 +52,7 @@ class CustomerLoginRequest extends AbstractRequest
     protected function resolveCustomer(string $login): ?User
     {
         $query = User::query()
+            ->withoutGlobalScopes()
             ->where('role', UserRole::Customer->value)
             ->where('is_active', true);
 

@@ -20,6 +20,7 @@ use App\Events\Dining\DiningRoundServed;
 use App\Events\Dining\DiningSessionClosed;
 use App\Events\Dining\DiningSessionOpened;
 use App\Events\Dining\DiningSessionReopened;
+use App\Models\AuditEvent;
 use App\Models\CafeTable;
 use App\Models\DiningRoundDraft;
 use App\Models\DiningRoundDraftAddOn;
@@ -1699,5 +1700,121 @@ class DiningSessionService implements DiningSessionServiceInterface
                     ->orWhere('payment_status', PaymentStatus::AwaitingReview->value);
             })
             ->exists();
+    }
+
+    public function transferToTable(DiningSession $session, CafeTable $table, User $actor): DiningSession
+    {
+        return DB::transaction(function () use ($session, $table, $actor): DiningSession {
+            $locked = DiningSession::query()->whereKey($session->getKey())->lockForUpdate()->firstOrFail();
+            $target = CafeTable::query()->whereKey($table->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! $locked->status instanceof DiningSessionStatus || ! $locked->status->occupiesTable()) {
+                throw ValidationException::withMessages(['session' => 'This session cannot be transferred.']);
+            }
+
+            if (! $target->is_active) {
+                throw ValidationException::withMessages(['cafe_table_id' => 'That table is not available.']);
+            }
+
+            if ($this->findActiveForTable($target) !== null) {
+                throw ValidationException::withMessages(['cafe_table_id' => 'This table already has an active dining session.']);
+            }
+
+            $locked->forceFill([
+                'cafe_table_id' => $target->getKey(),
+                'table_name_snapshot' => $target->snapshotLabel(),
+            ])->save();
+
+            AuditEvent::query()->create([
+                'actor_type' => User::class,
+                'actor_id' => $actor->getKey(),
+                'action' => 'dining.session.transfer',
+                'subject_type' => DiningSession::class,
+                'subject_id' => $locked->getKey(),
+                'payload' => ['table_id' => $target->getKey()],
+            ]);
+
+            return $locked->fresh(['cafeTable', 'orders']) ?? $locked;
+        });
+    }
+
+    public function mergeInto(DiningSession $source, DiningSession $target, User $actor): DiningSession
+    {
+        return DB::transaction(function () use ($source, $target, $actor): DiningSession {
+            if ((int) $source->getKey() === (int) $target->getKey()) {
+                throw ValidationException::withMessages(['session' => 'Cannot merge a session into itself.']);
+            }
+
+            $from = DiningSession::query()->whereKey($source->getKey())->lockForUpdate()->firstOrFail();
+            $into = DiningSession::query()->whereKey($target->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! $from->status instanceof DiningSessionStatus || ! $from->status->occupiesTable()) {
+                throw ValidationException::withMessages(['session' => 'Source session cannot be merged.']);
+            }
+
+            if (! $into->status instanceof DiningSessionStatus || ! $into->status->occupiesTable()) {
+                throw ValidationException::withMessages(['session' => 'Target session cannot accept a merge.']);
+            }
+
+            Order::query()->where('dining_session_id', $from->getKey())->update([
+                'dining_session_id' => $into->getKey(),
+                'cafe_table_id' => $into->cafe_table_id,
+                'table_name_snapshot' => $into->table_name_snapshot,
+            ]);
+
+            $from->forceFill([
+                'status' => DiningSessionStatus::Closed->value,
+                'closed_at' => now(),
+            ])->save();
+
+            AuditEvent::query()->create([
+                'actor_type' => User::class,
+                'actor_id' => $actor->getKey(),
+                'action' => 'dining.session.merge',
+                'subject_type' => DiningSession::class,
+                'subject_id' => $into->getKey(),
+                'payload' => ['source_id' => $from->getKey()],
+            ]);
+
+            return $into->fresh(['orders', 'cafeTable']) ?? $into;
+        });
+    }
+
+    public function splitOrders(DiningSession $session, CafeTable $table, array $orderIds, User $actor): DiningSession
+    {
+        return DB::transaction(function () use ($session, $table, $orderIds, $actor): DiningSession {
+            $ids = array_values(array_unique(array_map('intval', $orderIds)));
+            if ($ids === []) {
+                throw ValidationException::withMessages(['orders' => 'Select at least one round to split.']);
+            }
+
+            $locked = DiningSession::query()->whereKey($session->getKey())->lockForUpdate()->firstOrFail();
+            $remaining = Order::query()->where('dining_session_id', $locked->getKey())->whereNotIn('id', $ids)->count();
+            if ($remaining < 1) {
+                throw ValidationException::withMessages(['orders' => 'Leave at least one round on the original table.']);
+            }
+
+            $split = $this->startSession($table, null, $actor, ['guest_count' => $locked->guest_count]);
+
+            Order::query()
+                ->where('dining_session_id', $locked->getKey())
+                ->whereIn('id', $ids)
+                ->update([
+                    'dining_session_id' => $split->getKey(),
+                    'cafe_table_id' => $split->cafe_table_id,
+                    'table_name_snapshot' => $split->table_name_snapshot,
+                ]);
+
+            AuditEvent::query()->create([
+                'actor_type' => User::class,
+                'actor_id' => $actor->getKey(),
+                'action' => 'dining.session.split',
+                'subject_type' => DiningSession::class,
+                'subject_id' => $split->getKey(),
+                'payload' => ['from_id' => $locked->getKey(), 'order_ids' => $ids],
+            ]);
+
+            return $split->fresh(['orders', 'cafeTable']) ?? $split;
+        });
     }
 }

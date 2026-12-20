@@ -48,6 +48,11 @@ interface OrderServiceInterface
     public function expireDuePendingPaymentOrdersForCustomer(User $customer): int;
 
     /**
+     * Staff void of an unpaid retail POS ticket. Idempotent when already cancelled.
+     */
+    public function voidUnpaidRetailOrder(Order $order, User $actor, ?string $notes = null): Order;
+
+    /**
      * Canonical eligibility: customer may cancel unpaid Pending Payment retail order.
      */
     public function canCustomerCancel(Order $order, User $customer): bool;

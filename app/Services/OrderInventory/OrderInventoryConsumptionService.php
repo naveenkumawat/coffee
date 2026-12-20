@@ -3,6 +3,7 @@
 namespace App\Services\OrderInventory;
 
 use App\Enums\InventoryTransactionType;
+use App\Models\InventoryLot;
 use App\Models\Order;
 use App\Models\OrderInventoryConsumption;
 use App\Models\OrderItem;
@@ -12,6 +13,7 @@ use App\Models\Recipe;
 use App\Models\User;
 use App\Services\AddOn\AddOnServiceInterface;
 use App\Services\Inventory\InventoryServiceInterface;
+use App\Services\Inventory\LotService;
 use App\Transfers\Inventory\InventoryTransactionTransfer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +25,7 @@ class OrderInventoryConsumptionService implements OrderInventoryConsumptionServi
     public function __construct(
         protected InventoryServiceInterface $inventory,
         protected AddOnServiceInterface $addOns,
+        protected LotService $lots,
     ) {}
 
     public function consumeForAcceptedOrder(Order $order, ?User $actor = null): void
@@ -68,6 +71,15 @@ class OrderInventoryConsumptionService implements OrderInventoryConsumptionServi
 
             try {
                 $transaction = $this->inventory->recordTransaction($transfer);
+                if (InventoryLot::query()->where('ingredient_id', $row['ingredient_id'])->where('remaining_base_qty', '>', 0)->exists()) {
+                    $this->lots->consumeFefo(
+                        (int) $row['ingredient_id'],
+                        (string) $transaction->base_quantity,
+                        $actor,
+                        self::REFERENCE_TYPE_ORDER_ITEM,
+                        (int) $row['order_item_id'],
+                    );
+                }
             } catch (ValidationException $exception) {
                 $messages = $exception->errors();
                 $quantityError = $messages['quantity'][0] ?? null;

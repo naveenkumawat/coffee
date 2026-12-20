@@ -16,6 +16,11 @@ enum InventoryTransactionType: string
     case Correction = 'correction';
     case SaleConsumption = 'sale_consumption';
     case SaleReversal = 'sale_reversal';
+    case TransferDispatch = 'transfer_dispatch';
+    case TransferReceipt = 'transfer_receipt';
+    case ProductionInput = 'production_input';
+    case ProductionOutput = 'production_output';
+    case PurchaseReturn = 'purchase_return';
 
     public function label(): string
     {
@@ -32,6 +37,11 @@ enum InventoryTransactionType: string
             self::Correction => 'Correction',
             self::SaleConsumption => 'Sale Consumption',
             self::SaleReversal => 'Sale Reversal',
+            self::TransferDispatch => 'Transfer Dispatch',
+            self::TransferReceipt => 'Transfer Receipt',
+            self::ProductionInput => 'Production Input',
+            self::ProductionOutput => 'Production Output',
+            self::PurchaseReturn => 'Purchase Return',
         };
     }
 
@@ -46,7 +56,7 @@ enum InventoryTransactionType: string
     public function isIncrease(): bool
     {
         return match ($this) {
-            self::StockAdded, self::Purchase, self::ManualAddition, self::SaleReversal => true,
+            self::StockAdded, self::Purchase, self::ManualAddition, self::SaleReversal, self::ProductionOutput => true,
             default => false,
         };
     }
@@ -54,7 +64,15 @@ enum InventoryTransactionType: string
     public function isDecrease(): bool
     {
         return match ($this) {
-            self::ManualReduction, self::Wastage, self::Damage, self::Expiry, self::SaleConsumption => true,
+            self::ManualReduction, self::Wastage, self::Damage, self::Expiry, self::SaleConsumption, self::ProductionInput, self::PurchaseReturn => true,
+            default => false,
+        };
+    }
+
+    public function relocatesBetweenOutlets(): bool
+    {
+        return match ($this) {
+            self::TransferDispatch, self::TransferReceipt => true,
             default => false,
         };
     }
@@ -66,6 +84,11 @@ enum InventoryTransactionType: string
                 self::OpeningBalance,
                 self::SaleConsumption,
                 self::SaleReversal,
+                self::TransferDispatch,
+                self::TransferReceipt,
+                self::ProductionInput,
+                self::ProductionOutput,
+                self::PurchaseReturn,
             ], true))
             ->mapWithKeys(fn (self $type): array => [$type->value => $type->label()])
             ->all();

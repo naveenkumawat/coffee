@@ -22,11 +22,13 @@ use App\Http\Controllers\Api\V1\Customer\CustomerProductRatingController;
 use App\Http\Controllers\Api\V1\Customer\CustomerRecommendationController;
 use App\Http\Controllers\Api\V1\Customer\CustomerReferralController;
 use App\Http\Controllers\Api\V1\Customer\CustomerRewardController;
+use App\Http\Controllers\Api\V1\Customer\CustomerSupportController;
 use App\Http\Controllers\Api\V1\Home\HomeController;
 use App\Http\Controllers\Api\V1\Notification\OperationalNotificationController;
 use App\Http\Controllers\Api\V1\Realtime\RealtimePresenceController;
 use App\Http\Controllers\Api\V1\Waiter\WaiterDiningController;
 use App\Http\Controllers\Api\V1\Waiter\WaiterDiningServiceRequestController;
+use App\Http\Controllers\Api\Webhooks\AggregatorWebhookController;
 use App\Http\Controllers\Api\Webhooks\PaymentWebhookController;
 use App\Http\Middleware\AuthenticateNotificationRequest;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +38,7 @@ Route::prefix('webhooks')->name('api.webhooks.')->group(function (): void {
     Route::post('/payu', [PaymentWebhookController::class, 'payu'])->name('payu');
     Route::post('/paytm', [PaymentWebhookController::class, 'paytm'])->name('paytm');
     Route::post('/phonepe', [PaymentWebhookController::class, 'phonepe'])->name('phonepe');
+    Route::post('/aggregators/simulated', [AggregatorWebhookController::class, 'simulated'])->name('aggregators.simulated');
 });
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
@@ -128,6 +131,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/sessions/{session}/request-bill', [WaiterDiningController::class, 'requestBill'])->name('sessions.request-bill');
         Route::post('/sessions/{session}/payment-method', [WaiterDiningController::class, 'setPaymentMethod'])->name('sessions.payment-method');
         Route::post('/sessions/{session}/cash', [WaiterDiningController::class, 'markCashReceived'])->name('sessions.cash.receive');
+        Route::post('/sessions/{session}/transfer', [WaiterDiningController::class, 'transfer'])->name('sessions.transfer');
+        Route::post('/sessions/{session}/merge', [WaiterDiningController::class, 'merge'])->name('sessions.merge');
+        Route::post('/sessions/{session}/split', [WaiterDiningController::class, 'split'])->name('sessions.split');
         Route::post('/sessions/{session}/close', [WaiterDiningController::class, 'close'])->name('sessions.close');
         Route::post('/sessions/{session}/reopen', [WaiterDiningController::class, 'reopen'])->name('sessions.reopen');
         Route::get('/sessions/{session}/invoice', [WaiterDiningController::class, 'invoice'])->name('sessions.invoice');
@@ -225,6 +231,14 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 ->name('payment-proof.upload');
             Route::get('/{order}/payment-proof', [CustomerOrderController::class, 'paymentProof'])->name('payment-proof.show');
             Route::get('/{order}/invoice', [CustomerOrderController::class, 'invoice'])->name('invoice.download');
+        });
+
+        Route::prefix('support')->name('support.')->group(function (): void {
+            Route::get('/articles', [CustomerSupportController::class, 'articles'])->name('articles.index');
+            Route::get('/tickets', [CustomerSupportController::class, 'index'])->name('tickets.index');
+            Route::post('/tickets', [CustomerSupportController::class, 'store'])->name('tickets.store');
+            Route::get('/tickets/{ticket}', [CustomerSupportController::class, 'show'])->name('tickets.show');
+            Route::post('/tickets/{ticket}/replies', [CustomerSupportController::class, 'reply'])->name('tickets.reply');
         });
 
         Route::get('/payment-methods', [CustomerPaymentController::class, 'methods'])->name('payment-methods.index');

@@ -47,6 +47,9 @@ class Order extends AbstractModel
         'taxable_amount',
         'tax_amount',
         'total_amount',
+        'captured_amount',
+        'refunded_amount',
+        'till_session_id',
         'customer_notes',
         'pickup_notes',
         'fulfilment_method',
@@ -109,6 +112,8 @@ class Order extends AbstractModel
             'taxable_amount' => 'decimal:2',
             'tax_amount' => 'decimal:2',
             'total_amount' => 'decimal:2',
+            'captured_amount' => 'decimal:2',
+            'refunded_amount' => 'decimal:2',
             'delivery_fee_amount' => 'decimal:2',
             'payment_proof_size' => 'integer',
             'placed_at' => 'datetime',
@@ -173,6 +178,11 @@ class Order extends AbstractModel
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class)->orderBy('id');
+    }
+
+    public function paymentAttempts(): HasMany
+    {
+        return $this->hasMany(PaymentAttempt::class)->orderBy('id');
     }
 
     public function preparations(): HasMany

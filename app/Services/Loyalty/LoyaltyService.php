@@ -40,6 +40,7 @@ class LoyaltyService implements LoyaltyServiceInterface
                 'lifetime_redeemed_points' => 0,
                 'lifetime_adjusted_points' => 0,
                 'version' => 1,
+                'tier' => 'bronze',
             ],
         );
     }
@@ -58,6 +59,7 @@ class LoyaltyService implements LoyaltyServiceInterface
             'lifetime_earned_points' => (int) $account->lifetime_earned_points,
             'lifetime_redeemed_points' => (int) $account->lifetime_redeemed_points,
             'lifetime_adjusted_points' => (int) $account->lifetime_adjusted_points,
+            'tier' => (string) ($account->tier ?? 'bronze'),
             'has_points_debt' => $inDebt,
             'debt_message' => $inDebt ? 'Points adjustment pending' : null,
             'debt_explanation' => $inDebt
@@ -292,6 +294,7 @@ class LoyaltyService implements LoyaltyServiceInterface
                     'lifetime_earned_points' => (int) $account->lifetime_earned_points + $points,
                     'version' => (int) $account->version + 1,
                 ])->save();
+                $this->refreshTier($account);
 
                 return $transaction;
             });
@@ -796,6 +799,99 @@ class LoyaltyService implements LoyaltyServiceInterface
     protected function redeemIdempotencyKey(int $orderId, int $rewardId): string
     {
         return 'redeem:order:'.$orderId.':reward:'.$rewardId;
+    }
+
+    public function expirePoints(User $customer, int $points, string $idempotencyKey): array
+    {
+        if ($points <= 0) {
+            return ['expired' => false, 'points' => 0, 'transaction_id' => null, 'reason' => 'zero'];
+        }
+
+        try {
+            $transaction = DB::transaction(function () use ($customer, $points, $idempotencyKey): LoyaltyPointTransaction {
+                $duplicate = LoyaltyPointTransaction::query()
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($duplicate !== null) {
+                    return $duplicate;
+                }
+
+                $account = LoyaltyAccount::query()
+                    ->where('customer_id', $customer->getKey())
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($account === null) {
+                    $this->ensureAccount($customer);
+                    $account = LoyaltyAccount::query()
+                        ->where('customer_id', $customer->getKey())
+                        ->lockForUpdate()
+                        ->firstOrFail();
+                }
+
+                $take = min($points, max(0, (int) $account->available_points));
+                if ($take === 0) {
+                    throw new \RuntimeException('loyalty.no_points_to_expire');
+                }
+
+                $transaction = LoyaltyPointTransaction::query()->create([
+                    'loyalty_account_id' => $account->getKey(),
+                    'customer_id' => $customer->getKey(),
+                    'type' => LoyaltyTransactionType::Expiry,
+                    'points' => -$take,
+                    'source_type' => LoyaltyTransactionSourceType::System,
+                    'source_id' => null,
+                    'idempotency_key' => $idempotencyKey,
+                    'reason_code' => 'points_expiry',
+                    'description' => 'Expired unused points',
+                    'metadata' => ['requested_points' => $points],
+                    'occurred_at' => now(),
+                ]);
+
+                $account->forceFill([
+                    'available_points' => (int) $account->available_points - $take,
+                    'version' => (int) $account->version + 1,
+                ])->save();
+
+                return $transaction;
+            });
+        } catch (Throwable $exception) {
+            $existing = LoyaltyPointTransaction::query()->where('idempotency_key', $idempotencyKey)->first();
+            if ($existing !== null) {
+                return ['expired' => true, 'points' => abs((int) $existing->points), 'transaction_id' => (int) $existing->getKey(), 'reason' => 'idempotent'];
+            }
+
+            if ($exception->getMessage() === 'loyalty.no_points_to_expire') {
+                return ['expired' => false, 'points' => 0, 'transaction_id' => null, 'reason' => 'insufficient_points'];
+            }
+
+            throw $exception;
+        }
+
+        return [
+            'expired' => true,
+            'points' => abs((int) $transaction->points),
+            'transaction_id' => (int) $transaction->getKey(),
+            'reason' => 'ok',
+        ];
+    }
+
+    public function refreshTier(LoyaltyAccount $account): LoyaltyAccount
+    {
+        $earned = (int) $account->lifetime_earned_points;
+        $tier = match (true) {
+            $earned >= 500 => 'gold',
+            $earned >= 200 => 'silver',
+            default => 'bronze',
+        };
+
+        if ((string) $account->tier !== $tier) {
+            $account->forceFill(['tier' => $tier])->save();
+        }
+
+        return $account;
     }
 
     protected function restoreIdempotencyKey(int $orderId, int $rewardId): string

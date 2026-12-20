@@ -3,14 +3,20 @@
 namespace App\Services\Payment;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentAttemptKind;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Models\AuditEvent;
 use App\Models\Order;
+use App\Models\OrderStatusHistory;
 use App\Models\PaymentAttempt;
 use App\Models\PaymentWebhookEvent;
 use App\Models\User;
+use App\Services\Loyalty\LoyaltyServiceInterface;
 use App\Services\Order\OrderServiceInterface;
+use App\Services\Security\FraudGuardService;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +29,7 @@ class PaymentService implements PaymentServiceInterface
         protected PaymentGatewayManager $gateways,
         protected PaymentEligibilityServiceInterface $eligibility,
         protected OrderServiceInterface $orders,
+        protected FraudGuardService $fraud,
     ) {}
 
     /**
@@ -322,6 +329,263 @@ class PaymentService implements PaymentServiceInterface
         }
 
         return null;
+    }
+
+    public function captureTender(Order $order, User $actor, array $tender): PaymentAttempt
+    {
+        if (! $actor->hasPermission('pos.tender')) {
+            throw ValidationException::withMessages([
+                'payment' => 'You are not allowed to record tenders.',
+            ]);
+        }
+
+        $amount = $this->normalizeMoney((string) ($tender['amount'] ?? '0'));
+        $key = (string) ($tender['idempotency_key'] ?? '');
+        $methodKey = (string) ($tender['method'] ?? PaymentMethod::Cash->apiKey());
+
+        if ($key === '' || bccomp($amount, '0', 2) <= 0) {
+            throw ValidationException::withMessages([
+                'amount' => 'A positive tender amount and idempotency key are required.',
+            ]);
+        }
+
+        $method = PaymentMethod::tryFromApiKey($methodKey) ?? PaymentMethod::tryFrom($methodKey);
+        if ($method === null || $method->isOnline()) {
+            throw ValidationException::withMessages([
+                'method' => 'Only cash or manual UPI tenders are allowed on POS.',
+            ]);
+        }
+
+        try {
+            return DB::transaction(function () use ($order, $actor, $tender, $amount, $key, $method): PaymentAttempt {
+                /** @var Order $locked */
+                $locked = Order::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+
+                $existing = PaymentAttempt::query()
+                    ->where('idempotency_key', $key)
+                    ->first();
+
+                if ($existing !== null) {
+                    return $existing;
+                }
+
+                if (in_array($locked->status, [OrderStatus::Cancelled, OrderStatus::Rejected], true)) {
+                    throw ValidationException::withMessages([
+                        'order' => 'This order cannot accept payment.',
+                    ]);
+                }
+
+                $remaining = $this->remainingDue($locked);
+                if (bccomp($amount, $remaining, 2) > 0) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'Tender exceeds the remaining balance.',
+                    ]);
+                }
+
+                $attempt = PaymentAttempt::query()->create([
+                    'order_id' => $locked->getKey(),
+                    'customer_id' => $locked->customer_id,
+                    'provider' => $method->apiKey(),
+                    'amount' => $amount,
+                    'currency' => (string) config('coffee.payments.currency', 'INR'),
+                    'status' => PaymentAttemptStatus::Confirmed,
+                    'kind' => PaymentAttemptKind::Capture->value,
+                    'idempotency_key' => $key,
+                    'till_session_id' => $tender['till_session_id'] ?? $locked->till_session_id,
+                    'actor_id' => $actor->getKey(),
+                    'initiated_at' => now(),
+                    'confirmed_at' => now(),
+                    'snapshot' => [
+                        'order_total' => (string) $locked->total_amount,
+                        'remaining_before' => $remaining,
+                    ],
+                ]);
+
+                $captured = $this->capturedTotal($locked);
+                $locked->forceFill(['captured_amount' => $captured])->save();
+
+                if (bccomp($captured, (string) $locked->total_amount, 2) >= 0) {
+                    $this->settlePaidOrder($locked, $actor, $method);
+                }
+
+                AuditEvent::query()->create([
+                    'actor_type' => User::class,
+                    'actor_id' => $actor->getKey(),
+                    'action' => 'payment.capture',
+                    'subject_type' => Order::class,
+                    'subject_id' => $locked->getKey(),
+                    'payload' => ['amount' => $amount, 'method' => $method->apiKey(), 'idempotency_key' => $key],
+                ]);
+
+                return $attempt;
+            });
+        } catch (QueryException $exception) {
+            $existing = PaymentAttempt::query()->where('idempotency_key', $key)->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            throw $exception;
+        }
+    }
+
+    public function refundTender(Order $order, User $actor, array $refund): PaymentAttempt
+    {
+        if (! $actor->hasPermission('orders.refund')) {
+            throw ValidationException::withMessages([
+                'payment' => 'You are not allowed to refund payments.',
+            ]);
+        }
+
+        $amount = $this->normalizeMoney((string) ($refund['amount'] ?? '0'));
+        $key = (string) ($refund['idempotency_key'] ?? '');
+
+        if ($key === '' || bccomp($amount, '0', 2) <= 0) {
+            throw ValidationException::withMessages([
+                'amount' => 'A positive refund amount and idempotency key are required.',
+            ]);
+        }
+
+        $this->fraud->assertRefundVelocity($actor);
+
+        try {
+            return DB::transaction(function () use ($order, $actor, $refund, $amount, $key): PaymentAttempt {
+                /** @var Order $locked */
+                $locked = Order::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+
+                $existing = PaymentAttempt::query()->where('idempotency_key', $key)->first();
+                if ($existing !== null) {
+                    return $existing;
+                }
+
+                $refundable = bcsub($this->capturedTotal($locked), $this->refundedTotal($locked), 2);
+                if (bccomp($amount, $refundable, 2) > 0) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'Refund exceeds captured payments.',
+                    ]);
+                }
+
+                $attempt = PaymentAttempt::query()->create([
+                    'order_id' => $locked->getKey(),
+                    'customer_id' => $locked->customer_id,
+                    'provider' => $locked->payment_method?->apiKey() ?? PaymentMethod::Cash->apiKey(),
+                    'amount' => $amount,
+                    'currency' => (string) config('coffee.payments.currency', 'INR'),
+                    'status' => PaymentAttemptStatus::Confirmed,
+                    'kind' => PaymentAttemptKind::Refund->value,
+                    'idempotency_key' => $key,
+                    'till_session_id' => $locked->till_session_id,
+                    'actor_id' => $actor->getKey(),
+                    'initiated_at' => now(),
+                    'confirmed_at' => now(),
+                    'snapshot' => [
+                        'reason' => $refund['reason'] ?? null,
+                        'refundable_before' => $refundable,
+                    ],
+                    'meta' => ['reason' => $refund['reason'] ?? null],
+                ]);
+
+                $locked->forceFill([
+                    'refunded_amount' => $this->refundedTotal($locked),
+                ])->save();
+
+                $reason = filled($refund['reason'] ?? null) ? ': '.$refund['reason'] : '';
+                OrderStatusHistory::query()->create([
+                    'order_id' => $locked->getKey(),
+                    'from_status' => $locked->status,
+                    'to_status' => $locked->status,
+                    'changed_by' => $actor->getKey(),
+                    'notes' => 'Refund '.$amount.$reason,
+                ]);
+
+                AuditEvent::query()->create([
+                    'actor_type' => User::class,
+                    'actor_id' => $actor->getKey(),
+                    'action' => 'payment.refund',
+                    'subject_type' => Order::class,
+                    'subject_id' => $locked->getKey(),
+                    'payload' => ['amount' => $amount, 'idempotency_key' => $key],
+                ]);
+
+                if (bccomp($amount, $refundable, 2) === 0 && $locked->customer_id !== null) {
+                    app(LoyaltyServiceInterface::class)->reverseOrderAward($locked, 'payment_refund');
+                }
+
+                return $attempt;
+            });
+        } catch (QueryException $exception) {
+            $existing = PaymentAttempt::query()->where('idempotency_key', $key)->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            throw $exception;
+        }
+    }
+
+    public function capturedTotal(Order $order): string
+    {
+        $sum = PaymentAttempt::query()
+            ->where('order_id', $order->getKey())
+            ->where('kind', PaymentAttemptKind::Capture->value)
+            ->where('status', PaymentAttemptStatus::Confirmed->value)
+            ->sum('amount');
+
+        return $this->normalizeMoney((string) $sum);
+    }
+
+    public function refundedTotal(Order $order): string
+    {
+        $sum = PaymentAttempt::query()
+            ->where('order_id', $order->getKey())
+            ->where('kind', PaymentAttemptKind::Refund->value)
+            ->where('status', PaymentAttemptStatus::Confirmed->value)
+            ->sum('amount');
+
+        return $this->normalizeMoney((string) $sum);
+    }
+
+    public function remainingDue(Order $order): string
+    {
+        $net = bcsub($this->capturedTotal($order), $this->refundedTotal($order), 2);
+        $due = bcsub((string) $order->total_amount, $net, 2);
+
+        return bccomp($due, '0', 2) < 0 ? '0.00' : $this->normalizeMoney($due);
+    }
+
+    protected function settlePaidOrder(Order $order, User $actor, PaymentMethod $method): void
+    {
+        if ($order->payment_status === PaymentStatus::Confirmed) {
+            return;
+        }
+
+        $attributes = [
+            'payment_status' => PaymentStatus::Confirmed->value,
+            'payment_confirmed_at' => $order->payment_confirmed_at ?: now(),
+            'payment_received_by_id' => $actor->getKey(),
+            'payment_method' => $method->value,
+        ];
+
+        if ($order->status === OrderStatus::PendingPayment) {
+            $attributes['status'] = OrderStatus::PaymentConfirmed->value;
+        }
+
+        $order->forceFill($attributes)->save();
+
+        if ($order->status === OrderStatus::PaymentConfirmed || ($attributes['status'] ?? null) === OrderStatus::PaymentConfirmed->value) {
+            OrderStatusHistory::query()->create([
+                'order_id' => $order->getKey(),
+                'from_status' => OrderStatus::PendingPayment,
+                'to_status' => OrderStatus::PaymentConfirmed,
+                'changed_by' => $actor->getKey(),
+                'notes' => 'POS tender settled.',
+            ]);
+        }
+    }
+
+    protected function normalizeMoney(string $amount): string
+    {
+        return number_format((float) $amount, 2, '.', '');
     }
 
     protected function assertOrderPayable(Order $order): void

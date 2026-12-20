@@ -320,6 +320,37 @@ export function cancelWaiterRound(
   );
 }
 
+export function transferWaiterSession(
+  sessionId: number | string,
+  cafeTableId: number,
+): Promise<ApiEnvelope<WaiterDiningSession>> {
+  return post<ApiEnvelope<WaiterDiningSession>, { cafe_table_id: number }>(
+    `/waiter/sessions/${sessionId}/transfer`,
+    { cafe_table_id: cafeTableId },
+  );
+}
+
+export function mergeWaiterSession(
+  sessionId: number | string,
+  targetSessionId: number,
+): Promise<ApiEnvelope<WaiterDiningSession>> {
+  return post<ApiEnvelope<WaiterDiningSession>, { target_session_id: number }>(
+    `/waiter/sessions/${sessionId}/merge`,
+    { target_session_id: targetSessionId },
+  );
+}
+
+export function splitWaiterSession(
+  sessionId: number | string,
+  cafeTableId: number,
+  orderIds: number[],
+): Promise<ApiEnvelope<WaiterDiningSession>> {
+  return post<ApiEnvelope<WaiterDiningSession>, { cafe_table_id: number; order_ids: number[] }>(
+    `/waiter/sessions/${sessionId}/split`,
+    { cafe_table_id: cafeTableId, order_ids: orderIds },
+  );
+}
+
 export function closeWaiterSession(sessionId: number | string): Promise<ApiEnvelope<WaiterDiningSession>> {
   return post<ApiEnvelope<WaiterDiningSession>, Record<string, never>>(
     `/waiter/sessions/${sessionId}/close`,

@@ -2,6 +2,7 @@
 
 namespace App\Events\Realtime;
 
+use App\Support\Tenant\TenantChannels;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
@@ -42,7 +43,7 @@ class DiningOpsSignalBroadcasted implements ShouldBroadcastNow
     {
         return array_values(array_map(
             static fn (string $channel): PrivateChannel => new PrivateChannel($channel),
-            array_unique($this->channels),
+            TenantChannels::expand($this->channels),
         ));
     }
 

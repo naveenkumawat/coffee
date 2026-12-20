@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentAttemptKind;
 use App\Enums\PaymentAttemptStatus;
 use App\Enums\PaymentMethod;
 use Database\Factories\PaymentAttemptFactory;
@@ -30,6 +31,11 @@ class PaymentAttempt extends AbstractModel
         'failure_message',
         'client_payload',
         'meta',
+        'kind',
+        'idempotency_key',
+        'till_session_id',
+        'actor_id',
+        'snapshot',
     ];
 
     protected function casts(): array
@@ -42,6 +48,8 @@ class PaymentAttempt extends AbstractModel
             'failed_at' => 'datetime',
             'client_payload' => 'array',
             'meta' => 'array',
+            'kind' => PaymentAttemptKind::class,
+            'snapshot' => 'array',
         ];
     }
 

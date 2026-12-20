@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\PreparationStation;
 use App\Enums\UserRole;
 use App\Models\CafeTable;
 use App\Models\DiningSession;
@@ -39,6 +40,35 @@ Broadcast::channel('role.chef', function (?User $user): bool {
 
 Broadcast::channel('role.waiter', function (?User $user): bool {
     return $user?->role === UserRole::Waiter;
+}, ['guards' => ['web', 'admin']]);
+
+Broadcast::channel('tenant.{tenantId}.role.administrator', function (?User $user, int|string $tenantId): bool {
+    return $user?->role?->canAccessAdministratorPanel() === true
+        && (int) $user->tenant_id === (int) $tenantId;
+}, ['guards' => ['web', 'admin']]);
+
+Broadcast::channel('tenant.{tenantId}.role.operator', function (?User $user, int|string $tenantId): bool {
+    return $user?->role === UserRole::Operator && (int) $user->tenant_id === (int) $tenantId;
+}, ['guards' => ['web', 'admin']]);
+
+Broadcast::channel('tenant.{tenantId}.role.barista', function (?User $user, int|string $tenantId): bool {
+    return $user?->role === UserRole::Barista && (int) $user->tenant_id === (int) $tenantId;
+}, ['guards' => ['web', 'admin']]);
+
+Broadcast::channel('tenant.{tenantId}.role.chef', function (?User $user, int|string $tenantId): bool {
+    return $user?->role === UserRole::Chef && (int) $user->tenant_id === (int) $tenantId;
+}, ['guards' => ['web', 'admin']]);
+
+Broadcast::channel('tenant.{tenantId}.role.waiter', function (?User $user, int|string $tenantId): bool {
+    return $user?->role === UserRole::Waiter && (int) $user->tenant_id === (int) $tenantId;
+}, ['guards' => ['web', 'admin']]);
+
+Broadcast::channel('tenant.{tenantId}.ops', function (?User $user, int|string $tenantId): array|bool {
+    if ($user === null || $user->role === UserRole::Customer || (int) $user->tenant_id !== (int) $tenantId) {
+        return false;
+    }
+
+    return ['id' => (int) $user->id, 'role' => $user->role->value];
 }, ['guards' => ['web', 'admin']]);
 
 /**
@@ -106,6 +136,22 @@ Broadcast::channel('dining-session.{sessionId}', function (?User $user, int|stri
 /**
  * R1.6 table scoped channel — staff dining operators only (not customers).
  */
+Broadcast::channel('tenant.{tenantId}.kds.{station}', function (?User $user, int|string $tenantId, string $station): bool {
+    if ($user === null || (int) $user->tenant_id !== (int) $tenantId) {
+        return false;
+    }
+
+    $prepStation = PreparationStation::tryFrom($station);
+
+    return $prepStation !== null && $user->canPrepareStation($prepStation);
+}, ['guards' => ['web', 'admin']]);
+
+Broadcast::channel('tenant.{tenantId}.device.{deviceId}', function (?User $user, int|string $tenantId, int|string $deviceId): bool {
+    return $user !== null
+        && (int) $user->tenant_id === (int) $tenantId
+        && $user->hasPermission('devices.manage');
+}, ['guards' => ['web', 'admin']]);
+
 Broadcast::channel('table.{tableId}', function (?User $user, int|string $tableId): bool {
     if ($user === null) {
         return false;

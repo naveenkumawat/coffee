@@ -3,9 +3,11 @@
 namespace Tests;
 
 use App\Events\Realtime\PublicCacheInvalidated;
+use App\Support\Tenant\TenantContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -14,6 +16,10 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         Event::fake([PublicCacheInvalidated::class]);
+
+        if (Schema::hasTable('tenants')) {
+            app(TenantContext::class)->useDefault();
+        }
     }
 
     public function createApplication(): Application

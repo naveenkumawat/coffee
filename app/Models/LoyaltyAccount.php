@@ -19,6 +19,7 @@ class LoyaltyAccount extends AbstractModel
         'lifetime_redeemed_points',
         'lifetime_adjusted_points',
         'version',
+        'tier',
     ];
 
     protected function casts(): array

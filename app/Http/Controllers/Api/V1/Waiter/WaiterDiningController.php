@@ -349,6 +349,61 @@ class WaiterDiningController extends Controller
         );
     }
 
+    public function transfer(Request $request, DiningSession $session): JsonResponse
+    {
+        $this->authorize('update', $session);
+        $data = $request->validate([
+            'cafe_table_id' => ['required', 'integer', Rule::exists('cafe_tables', 'id')],
+        ]);
+        $session = $this->dining->transferToTable(
+            $session,
+            CafeTable::query()->findOrFail($data['cafe_table_id']),
+            $request->user(),
+        );
+
+        return $this->respondWithResource(
+            new WaiterDiningSessionResource($this->loadSession($session)),
+            'Session transferred.',
+        );
+    }
+
+    public function merge(Request $request, DiningSession $session): JsonResponse
+    {
+        $this->authorize('update', $session);
+        $data = $request->validate([
+            'target_session_id' => ['required', 'integer', Rule::exists('dining_sessions', 'id')],
+        ]);
+        $target = DiningSession::query()->findOrFail($data['target_session_id']);
+        $this->authorize('update', $target);
+        $merged = $this->dining->mergeInto($session, $target, $request->user());
+
+        return $this->respondWithResource(
+            new WaiterDiningSessionResource($this->loadSession($merged)),
+            'Sessions merged.',
+        );
+    }
+
+    public function split(Request $request, DiningSession $session): JsonResponse
+    {
+        $this->authorize('update', $session);
+        $data = $request->validate([
+            'cafe_table_id' => ['required', 'integer', Rule::exists('cafe_tables', 'id')],
+            'order_ids' => ['required', 'array', 'min:1'],
+            'order_ids.*' => ['integer'],
+        ]);
+        $split = $this->dining->splitOrders(
+            $session,
+            CafeTable::query()->findOrFail($data['cafe_table_id']),
+            $data['order_ids'],
+            $request->user(),
+        );
+
+        return $this->respondWithResource(
+            new WaiterDiningSessionResource($this->loadSession($split)),
+            'Session split.',
+        );
+    }
+
     public function invoice(DiningSession $session): Response
     {
         $this->authorize('view', $session);

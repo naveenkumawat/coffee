@@ -6,6 +6,7 @@ use App\Http\Resources\Api\V1\ProductResource;
 use App\Models\Product;
 use App\Repositories\Product\ProductRepositoryInterface;
 use App\Services\PublicCache\PublicCacheVersionServiceInterface;
+use App\Support\Tenant\TenantCache;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -85,12 +86,12 @@ class ProductCatalogService implements ProductCatalogServiceInterface
 
     public function publicCatalogVersion(): string
     {
-        return (string) Cache::get(self::PUBLIC_CATALOG_VERSION_KEY, '0');
+        return (string) Cache::get(TenantCache::key(self::PUBLIC_CATALOG_VERSION_KEY), '0');
     }
 
     public function publicCatalogUpdatedAt(): CarbonInterface
     {
-        $raw = Cache::get(self::PUBLIC_CATALOG_UPDATED_AT_KEY);
+        $raw = Cache::get(TenantCache::key(self::PUBLIC_CATALOG_UPDATED_AT_KEY));
 
         if (is_string($raw) && filled($raw)) {
             return Carbon::parse($raw);
@@ -101,11 +102,11 @@ class ProductCatalogService implements ProductCatalogServiceInterface
 
     public function flushPublicCache(bool $bumpPublicClientVersion = false): void
     {
-        Cache::forget(self::PUBLIC_PRODUCT_CACHE_KEY);
-        Cache::forget(self::FEATURED_PRODUCT_CACHE_KEY);
-        Cache::forget(self::PUBLIC_PRODUCTS_PAYLOAD_CACHE_KEY);
-        Cache::forever(self::PUBLIC_CATALOG_VERSION_KEY, (string) Str::uuid());
-        Cache::forever(self::PUBLIC_CATALOG_UPDATED_AT_KEY, now()->toIso8601String());
+        Cache::forget(TenantCache::key(self::PUBLIC_PRODUCT_CACHE_KEY));
+        Cache::forget(TenantCache::key(self::FEATURED_PRODUCT_CACHE_KEY));
+        Cache::forget(TenantCache::key(self::PUBLIC_PRODUCTS_PAYLOAD_CACHE_KEY));
+        Cache::forever(TenantCache::key(self::PUBLIC_CATALOG_VERSION_KEY), (string) Str::uuid());
+        Cache::forever(TenantCache::key(self::PUBLIC_CATALOG_UPDATED_AT_KEY), now()->toIso8601String());
 
         if ($bumpPublicClientVersion) {
             app(PublicCacheVersionServiceInterface::class)->bump('catalog');
@@ -119,7 +120,7 @@ class ProductCatalogService implements ProductCatalogServiceInterface
     {
         /** @var list<array<string, mixed>> $payload */
         $payload = Cache::remember(
-            self::PUBLIC_PRODUCTS_PAYLOAD_CACHE_KEY,
+            TenantCache::key(self::PUBLIC_PRODUCTS_PAYLOAD_CACHE_KEY),
             now()->addMinutes((int) config('coffee.cache.menu_ttl', 15)),
             function (): array {
                 $products = $this->products->listPublicProducts();

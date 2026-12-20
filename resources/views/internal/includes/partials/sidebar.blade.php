@@ -1,10 +1,12 @@
 @php
-    $user = auth('admin')->user();
+    $user = $panel === 'platform' ? auth('platform')->user() : auth('admin')->user();
     $dashboardRoute = match ($panel) {
         'administrator' => route('administrator.dashboard'),
         'operator' => route('operator.dashboard'),
         'chef' => route('chef.dashboard'),
         'waiter' => route('waiter.dashboard'),
+        'platform' => route('platform.dashboard'),
+        'cashier' => route('cashier.dashboard'),
         default => route('barista.dashboard'),
     };
 
@@ -15,6 +17,9 @@
                 'items' => [
                     ['label' => 'Analytics', 'route' => 'administrator.dashboard', 'pattern' => 'administrator.dashboard*', 'icon' => 'ki-chart-line'],
                     ['label' => 'Documentation', 'route' => 'administrator.documentation.index', 'pattern' => 'administrator.documentation.*', 'icon' => 'ki-book'],
+                    ['label' => 'Support', 'route' => 'administrator.support.index', 'pattern' => 'administrator.support.*', 'icon' => 'ki-message-text-2'],
+                    ['label' => 'Tenant', 'route' => 'administrator.tenant.edit', 'pattern' => 'administrator.tenant.*', 'icon' => 'ki-shop'],
+                    ['label' => 'Devices', 'route' => 'administrator.devices.index', 'pattern' => 'administrator.devices.*', 'icon' => 'ki-tablet'],
                 ],
             ],
             [
@@ -56,6 +61,7 @@
                                 ['label' => 'Campaign Performance', 'route' => 'administrator.reports.campaigns.index', 'pattern' => 'administrator.reports.campaigns.*', 'icon' => 'ki-notification-status'],
                                 ['label' => 'Inventory & Product Analytics', 'route' => 'administrator.reports.inventory-products.index', 'pattern' => 'administrator.reports.inventory-products.*', 'icon' => 'ki-chart-pie-simple'],
                                 ['label' => 'Operational Performance', 'route' => 'administrator.reports.operational-performance.index', 'pattern' => 'administrator.reports.operational-performance.*', 'icon' => 'ki-timer'],
+                                ['label' => 'Audit trail', 'route' => 'administrator.reports.audit.index', 'pattern' => 'administrator.reports.audit.*', 'icon' => 'ki-security-user'],
                             ]
                             : []
                     ),
@@ -67,6 +73,7 @@
                     ['label' => 'Overview', 'route' => 'administrator.inventory.index', 'pattern' => 'administrator.inventory.index', 'icon' => 'ki-abstract-41'],
                     ['label' => 'History', 'route' => 'administrator.inventory.history', 'pattern' => 'administrator.inventory.history', 'icon' => 'ki-time'],
                     ['label' => 'Refill Requests', 'route' => 'administrator.inventory.refill-requests.index', 'pattern' => 'administrator.inventory.refill-requests.*', 'icon' => 'ki-delivery-3'],
+                    ['label' => 'Procurement', 'route' => 'administrator.procurement.index', 'pattern' => 'administrator.procurement.*', 'icon' => 'ki-parcel'],
                 ] : [],
             ],
             [
@@ -100,11 +107,32 @@
                     $user?->canManageWebsiteSettings()
                         ? ['label' => 'Loyalty Operations', 'route' => 'administrator.loyalty-operations.index', 'pattern' => 'administrator.loyalty-operations.*', 'icon' => 'ki-chart-pie-4']
                         : null,
+                    $user?->canManageUsers()
+                        ? ['label' => 'Customer 360', 'route' => 'administrator.crm.index', 'pattern' => 'administrator.crm.*', 'icon' => 'ki-profile-user']
+                        : null,
                     $user?->canManageWebsiteSettings()
                         ? ['label' => 'Loyalty Rewards', 'route' => 'administrator.loyalty-rewards.index', 'pattern' => 'administrator.loyalty-rewards.*', 'icon' => 'ki-gift']
                         : null,
                     $user?->canManageWebsiteSettings()
                         ? ['label' => 'Campaigns', 'route' => 'administrator.campaigns.index', 'pattern' => 'administrator.campaigns.*', 'icon' => 'ki-notification-on']
+                        : null,
+                    $user?->canManageWebsiteSettings()
+                        ? ['label' => 'Integrations', 'route' => 'administrator.integrations.index', 'pattern' => 'administrator.integrations.*', 'icon' => 'ki-abstract-26']
+                        : null,
+                    $user?->canManageWebsiteSettings()
+                        ? ['label' => 'Head office', 'route' => 'administrator.head-office.index', 'pattern' => 'administrator.head-office.*', 'icon' => 'ki-abstract-44']
+                        : null,
+                    $user?->canManageWebsiteSettings()
+                        ? ['label' => 'Outlet edge', 'route' => 'administrator.edge-sync.index', 'pattern' => 'administrator.edge-sync.*', 'icon' => 'ki-abstract-26']
+                        : null,
+                    $user?->hasPermission('hr.manage')
+                        ? ['label' => 'Workforce', 'route' => 'administrator.workforce.index', 'pattern' => 'administrator.workforce.*', 'icon' => 'ki-people']
+                        : null,
+                    $user?->canManageWebsiteSettings()
+                        ? ['label' => 'Intelligence', 'route' => 'administrator.intelligence.index', 'pattern' => 'administrator.intelligence.*', 'icon' => 'ki-chart-simple']
+                        : null,
+                    $user?->canManageWebsiteSettings()
+                        ? ['label' => 'Named reports', 'route' => 'administrator.reports.named.index', 'pattern' => 'administrator.reports.named.*', 'icon' => 'ki-document']
                         : null,
                     $user?->canManageWebsiteSettings()
                         ? ['label' => 'Audience Segments', 'route' => 'administrator.segments.index', 'pattern' => 'administrator.segments.*', 'icon' => 'ki-people']
@@ -124,6 +152,7 @@
                 'items' => [
                     ['label' => 'Overview', 'route' => 'operator.dashboard', 'pattern' => 'operator.dashboard*', 'icon' => 'ki-chart-line'],
                     ['label' => 'Documentation', 'route' => 'operator.documentation.index', 'pattern' => 'operator.documentation.*', 'icon' => 'ki-book'],
+                    ['label' => 'Support', 'route' => 'operator.support.index', 'pattern' => 'operator.support.*', 'icon' => 'ki-message-text-2'],
                 ],
             ],
             [
@@ -205,6 +234,27 @@
                 ],
             ],
         ],
+        'platform' => [
+            [
+                'heading' => 'Platform',
+                'items' => [
+                    ['label' => 'Overview', 'route' => 'platform.dashboard', 'pattern' => 'platform.dashboard*', 'icon' => 'ki-chart-line'],
+                    ['label' => 'Tenants', 'route' => 'platform.tenants.index', 'pattern' => 'platform.tenants.*', 'icon' => 'ki-shop'],
+                    ['label' => 'Merchant support', 'route' => 'platform.support.index', 'pattern' => 'platform.support.*', 'icon' => 'ki-message-text-2'],
+                    ['label' => 'Plans', 'route' => 'platform.plans.index', 'pattern' => 'platform.plans.*', 'icon' => 'ki-price-tag'],
+                    ['label' => 'Knowledge base', 'route' => 'platform.kb.index', 'pattern' => 'platform.kb.*', 'icon' => 'ki-book'],
+                ],
+            ],
+        ],
+        'cashier' => [
+            [
+                'heading' => 'POS',
+                'items' => [
+                    ['label' => 'Till', 'route' => 'cashier.dashboard', 'pattern' => 'cashier.dashboard*', 'icon' => 'ki-wallet'],
+                    ['label' => 'New ticket', 'route' => 'cashier.tickets.create', 'pattern' => 'cashier.tickets.*', 'icon' => 'ki-plus-square'],
+                ],
+            ],
+        ],
         default => [],
     };
 
@@ -213,6 +263,8 @@
         'operator' => route('operator.logout'),
         'chef' => route('chef.logout'),
         'waiter' => route('waiter.logout'),
+        'cashier' => route('cashier.logout'),
+        'platform' => route('platform.logout'),
         default => route('barista.logout'),
     };
 
@@ -221,6 +273,8 @@
         'operator' => 'Operator',
         'chef' => 'Chef',
         'waiter' => 'Waiter',
+        'cashier' => 'Cashier',
+        'platform' => 'Platform',
         default => 'Barista',
     };
 @endphp

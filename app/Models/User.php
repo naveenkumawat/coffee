@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Models\Concerns\BelongsToTenant;
+use App\Models\Concerns\HasPermissions;
 use App\Models\Concerns\HasRoles;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Notifications\CustomerResetPasswordNotification;
@@ -19,15 +21,17 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'phone', 'role', 'password', 'is_active', 'cash_takeaway_allowed', 'last_login_at', 'referral_code', 'referred_by_user_id'])]
+#[Fillable(['name', 'email', 'phone', 'role', 'password', 'is_active', 'cash_takeaway_allowed', 'last_login_at', 'referral_code', 'referred_by_user_id', 'tenant_id', 'outlet_id', 'custom_role_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
+    use BelongsToTenant;
     use HasApiTokens;
 
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
+    use HasPermissions;
     use HasRoles;
     use Notifiable;
     use SoftDeletes;
@@ -96,5 +100,15 @@ class User extends Authenticatable
     public function rewards(): HasMany
     {
         return $this->hasMany(CustomerReward::class);
+    }
+
+    public function outletMemberships(): HasMany
+    {
+        return $this->hasMany(OutletMembership::class);
+    }
+
+    public function loyaltyAccount(): HasOne
+    {
+        return $this->hasOne(LoyaltyAccount::class, 'customer_id');
     }
 }

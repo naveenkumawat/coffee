@@ -2,6 +2,7 @@
 
 namespace App\Events\Realtime;
 
+use App\Support\Tenant\TenantChannels;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
@@ -42,7 +43,7 @@ class InventoryOpsSignalBroadcasted implements ShouldBroadcastNow
     {
         return array_map(
             static fn (string $channel): PrivateChannel => new PrivateChannel($channel),
-            $this->roleChannels,
+            TenantChannels::expand($this->roleChannels),
         );
     }
 

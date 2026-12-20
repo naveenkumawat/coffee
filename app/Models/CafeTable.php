@@ -19,6 +19,10 @@ class CafeTable extends AbstractModel
         'name',
         'sort_order',
         'is_active',
+        'dining_area_id',
+        'seats',
+        'pos_x',
+        'pos_y',
     ];
 
     protected function casts(): array

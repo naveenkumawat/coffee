@@ -24,6 +24,12 @@ interface OrderPreparationServiceInterface
 
     public function syncOrderStatusFromTickets(Order $order, User $systemActor): void;
 
+    public function bump(OrderPreparation $ticket, User $actor): OrderPreparation;
+
+    public function recall(OrderPreparation $ticket, User $actor): OrderPreparation;
+
+    public function markDelayed(OrderPreparation $ticket, User $actor, int $minutes = 8): OrderPreparation;
+
     /**
      * @return Collection<int, OrderPreparation>
      */

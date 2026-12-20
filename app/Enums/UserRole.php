@@ -180,6 +180,14 @@ enum UserRole: string
         };
     }
 
+    public function canAccessCashierPanel(): bool
+    {
+        return match ($this) {
+            self::Cashier, self::Owner, self::Manager, self::Operator => true,
+            default => false,
+        };
+    }
+
     public function canAccessAdministratorPanel(): bool
     {
         return match ($this) {

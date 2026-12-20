@@ -17,6 +17,7 @@ interface LoyaltyServiceInterface
      *     lifetime_earned_points: int,
      *     lifetime_redeemed_points: int,
      *     lifetime_adjusted_points: int,
+     *     tier: string,
      *     has_points_debt: bool,
      *     debt_message: string|null,
      *     earning_enabled: bool,
@@ -84,4 +85,8 @@ interface LoyaltyServiceInterface
      * @return list<LoyaltyPointTransaction>
      */
     public function recentTransactions(User $customer, int $limit = 20): array;
+
+    public function expirePoints(User $customer, int $points, string $idempotencyKey): array;
+
+    public function refreshTier(LoyaltyAccount $account): LoyaltyAccount;
 }

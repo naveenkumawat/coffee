@@ -65,6 +65,9 @@ enum OperationalNotificationType: string
     case InventoryStockRestored = 'inventory.stock_restored';
     case InventoryRefillRequested = 'inventory.refill_requested';
     case InventoryRefillUpdated = 'inventory.refill_updated';
+    case ProcurementRequisitionApproved = 'procurement.requisition.approved';
+    case InventoryLotExpired = 'inventory.lot.expired';
+    case KdsTicketDelayed = 'kds.ticket.delayed';
 
     public function isCustomerFacing(): bool
     {

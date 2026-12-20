@@ -10,6 +10,7 @@ use App\Models\CafeClosure;
 use App\Models\CafeOperatingHour;
 use App\Repositories\WebsiteSetting\WebsiteSettingRepositoryInterface;
 use App\Services\PublicCache\PublicCacheVersionServiceInterface;
+use App\Support\Tenant\TenantCache;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -276,7 +277,7 @@ class CafeAvailabilityService implements CafeAvailabilityServiceInterface
 
     public function flushAvailabilityCache(): void
     {
-        Cache::forget(self::PUBLIC_CACHE_KEY);
+        Cache::forget(TenantCache::key(self::PUBLIC_CACHE_KEY));
     }
 
     public function flushPublicAvailabilityCaches(): void
@@ -291,7 +292,7 @@ class CafeAvailabilityService implements CafeAvailabilityServiceInterface
     public function publicStatus(): CafeAvailabilityResult
     {
         /** @var array<string, mixed> $cached */
-        $cached = Cache::remember(self::PUBLIC_CACHE_KEY, now()->addSeconds(30), function (): array {
+        $cached = Cache::remember(TenantCache::key(self::PUBLIC_CACHE_KEY), now()->addSeconds(30), function (): array {
             return $this->status()->toPublicArray();
         });
 

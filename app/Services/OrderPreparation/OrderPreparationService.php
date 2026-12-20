@@ -2,9 +2,12 @@
 
 namespace App\Services\OrderPreparation;
 
+use App\Enums\OperationalNotificationPriority;
+use App\Enums\OperationalNotificationType;
 use App\Enums\OrderPreparationStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PreparationStation;
+use App\Enums\UserRole;
 use App\Events\Order\OrderPreparationStatusChanged;
 use App\Events\Order\OrderStatusChanged;
 use App\Models\Order;
@@ -12,6 +15,7 @@ use App\Models\OrderItem;
 use App\Models\OrderPreparation;
 use App\Models\User;
 use App\Repositories\Order\OrderRepositoryInterface;
+use App\Services\OperationalNotification\OperationalNotificationServiceInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,6 +24,7 @@ class OrderPreparationService implements OrderPreparationServiceInterface
 {
     public function __construct(
         protected OrderRepositoryInterface $orders,
+        protected OperationalNotificationServiceInterface $notifications,
     ) {}
 
     public function createTicketsForOrder(Order $order): void
@@ -203,6 +208,19 @@ class OrderPreparationService implements OrderPreparationServiceInterface
         }
 
         if (
+            ! $allReady
+            && $hasStartedWork
+            && $order->status === OrderStatus::ReadyForPickup
+        ) {
+            $this->applyOrderStatusSync(
+                $order,
+                $systemActor,
+                OrderStatus::Preparing,
+                'A station recalled a ready ticket.',
+            );
+        }
+
+        if (
             $hasStartedWork
             && $order->status === OrderStatus::Accepted
         ) {
@@ -213,6 +231,85 @@ class OrderPreparationService implements OrderPreparationServiceInterface
                 'Preparation started at a station.',
             );
         }
+    }
+
+    public function bump(OrderPreparation $ticket, User $actor): OrderPreparation
+    {
+        $updated = $this->transition($ticket, $actor, OrderPreparationStatus::Ready, 'KDS bump');
+        $updated->forceFill(['bumped_at' => now()])->save();
+
+        return $updated->fresh(['order.items', 'acceptedBy', 'readyBy']) ?? $updated;
+    }
+
+    public function recall(OrderPreparation $ticket, User $actor): OrderPreparation
+    {
+        return DB::transaction(function () use ($ticket, $actor): OrderPreparation {
+            $ticket->refresh();
+
+            if ($ticket->status !== OrderPreparationStatus::Ready) {
+                throw ValidationException::withMessages([
+                    'status' => 'Only ready tickets can be recalled.',
+                ]);
+            }
+
+            if (! $actor->canPrepareStation($ticket->station)) {
+                throw ValidationException::withMessages([
+                    'status' => 'You are not allowed to update this preparation station.',
+                ]);
+            }
+
+            $fromStatus = $ticket->status;
+            $ticket->forceFill([
+                'status' => OrderPreparationStatus::Preparing->value,
+                'recalled_at' => now(),
+                'bumped_at' => null,
+                'ready_at' => null,
+                'completed_at' => null,
+                'preparing_at' => $ticket->preparing_at ?: now(),
+            ])->save();
+
+            $ticket = $ticket->fresh(['order.items', 'acceptedBy', 'readyBy']);
+
+            OrderPreparationStatusChanged::dispatch(
+                $ticket,
+                $fromStatus,
+                OrderPreparationStatus::Preparing,
+            );
+
+            $this->syncOrderStatusFromTickets($ticket->order->fresh(['preparations', 'items']), $actor);
+
+            return $ticket->fresh(['order.items', 'acceptedBy', 'readyBy']) ?? $ticket;
+        });
+    }
+
+    public function markDelayed(OrderPreparation $ticket, User $actor, int $minutes = 8): OrderPreparation
+    {
+        if (! $actor->canPrepareStation($ticket->station)) {
+            throw ValidationException::withMessages([
+                'status' => 'You are not allowed to update this preparation station.',
+            ]);
+        }
+
+        $ticket->forceFill([
+            'priority' => max(1, (int) $ticket->priority),
+            'delayed_alert_at' => now()->addMinutes(max(1, $minutes)),
+        ])->save();
+
+        $this->notifications->createUniqueAndBroadcast(
+            idempotencyKey: 'kds.delayed.'.$ticket->getKey(),
+            type: OperationalNotificationType::KdsTicketDelayed->value,
+            category: 'kds',
+            title: 'KDS ticket delayed',
+            message: 'Station ticket #'.$ticket->getKey().' is running late.',
+            audience: [UserRole::Owner, UserRole::Manager, UserRole::Barista, UserRole::Chef],
+            priority: OperationalNotificationPriority::High,
+            actionRequired: true,
+            subject: $ticket,
+            actor: $actor,
+            broadcast: false,
+        );
+
+        return $ticket->fresh() ?? $ticket;
     }
 
     public function queueForStation(PreparationStation $station, ?string $statusFilter = null): Collection

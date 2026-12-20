@@ -16,12 +16,17 @@ class OrderPolicy
 
     public function viewAny(User $user): bool
     {
-        return $user->canViewOrders() || $user->hasRole('customer');
+        return $user->canViewOrders() || $user->hasRole('customer') || $user->hasPermission('pos.access');
     }
 
     public function view(User $user, Order $order): bool
     {
+        if ((int) $user->tenant_id !== (int) $order->tenant_id) {
+            return false;
+        }
+
         return $user->canViewOrders()
+            || $user->hasPermission('pos.access')
             || ($user->hasRole('customer') && (int) $order->customer_id === (int) $user->getKey());
     }
 

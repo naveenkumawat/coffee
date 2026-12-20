@@ -254,6 +254,12 @@ class OrderService implements OrderServiceInterface
                         $fulfilmentMethod,
                         $data->getPaymentMethod() ?: PaymentMethod::Manual->apiKey(),
                     );
+                } elseif (filled($data->getPaymentMethod())) {
+                    $staffMethod = PaymentMethod::tryFromApiKey($data->getPaymentMethod())
+                        ?? PaymentMethod::tryFrom($data->getPaymentMethod());
+                    if ($staffMethod !== null && ! $staffMethod->isOnline()) {
+                        $paymentMethod = $staffMethod;
+                    }
                 }
 
                 $cafeTableId = null;
@@ -845,6 +851,26 @@ class OrderService implements OrderServiceInterface
         ]) ?? $order;
     }
 
+    public function voidUnpaidRetailOrder(Order $order, User $actor, ?string $notes = null): Order
+    {
+        return DB::transaction(function () use ($order, $actor, $notes): Order {
+            /** @var Order $locked */
+            $locked = Order::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === OrderStatus::Cancelled) {
+                return $this->freshCancelledOrder($locked);
+            }
+
+            return $this->cancelUnpaidPendingRetail(
+                $locked,
+                $actor,
+                'pos_void',
+                'void',
+                $notes ?? 'POS void',
+            );
+        });
+    }
+
     public function cancelDiningRound(Order $order, User $actor, ?string $notes = null): Order
     {
         return DB::transaction(function () use ($order, $actor, $notes): Order {
@@ -1234,7 +1260,7 @@ class OrderService implements OrderServiceInterface
 
     public function markCashReceived(Order $order, User $actor): Order
     {
-        if (! $actor->canManageOrders() && ! $actor->canOperateOrders()) {
+        if (! $actor->canManageOrders() && ! $actor->canOperateOrders() && ! $actor->hasPermission('pos.tender')) {
             throw ValidationException::withMessages([
                 'payment' => 'You are not allowed to mark cash as received.',
             ]);
